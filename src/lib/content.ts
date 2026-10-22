@@ -40,5 +40,5 @@ export const work = [
   { title: "Heartza", tags: "Logo design · Kitchen products", image: heartza.url },
   { title: "J.R. Reed Booster Club", tags: "Business cards · Print", image: jrreed.url },
   { title: "The Tiny Seat Company", tags: "Logo design · Badge", image: tinySeat.url },
-  { title: "Full Custom AI", tags: "Logo design · Dark & light marks", image: fullcustom.url },
+  { title: "Full Custom AI", tags: "Logo design · AI startup", image: fullcustom.url },
 ];
