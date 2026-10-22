@@ -43,7 +43,6 @@ function ProductPage() {
         <div className="animate-rise">
           <p className="eyebrow">{p.category}{p.badge ? ` · ${p.badge}` : ""}</p>
           <h1 className="mt-3 text-4xl font-extrabold md:text-5xl">{p.name}</h1>
-          <p className="mt-4 font-display text-3xl font-extrabold">${p.price}<span className="ml-2 text-sm font-medium text-muted-foreground">sample price</span></p>
           <p className="mt-6 text-lg text-muted-foreground">{p.description}</p>
           <div className="mt-8 grid grid-cols-2 gap-4 border-y border-border py-6 text-sm">
             <div><p className="eyebrow">Format</p><p className="mt-1 font-semibold">{p.format}</p></div>

@@ -45,7 +45,7 @@ function Contact() {
         </form>
         <aside className="space-y-8">
           {[
-            [Mail, "Email", "hello@growandgraphics.com"],
+            [Mail, "Email", "meet.withmuhammad1@gmail.com"],
             [Phone, "Phone", "+00 000 000 0000"],
             [MapPin, "Studio", "Your city, your country"],
           ].map(([Icon, l, v]) => {
