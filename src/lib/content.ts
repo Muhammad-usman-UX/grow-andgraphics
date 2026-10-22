@@ -1,7 +1,3 @@
-import coffee from "@/assets/work-coffee.jpg";
-import fintech from "@/assets/work-fintech.jpg";
-import wall from "@/assets/work-social.jpg";
-import hero from "@/assets/hero.jpg";
 import toico from "@/assets/work-toico.jpg.asset.json";
 import aidecode from "@/assets/work-aidecode.jpg.asset.json";
 import louvray from "@/assets/work-louvray.jpg.asset.json";
