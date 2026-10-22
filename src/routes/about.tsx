@@ -27,7 +27,7 @@ function About() {
   return (
     <>
       <PageIntro eyebrow="About us" title={<>We started with one laptop and a client who <span className="font-serif font-normal italic text-mint">couldn't afford an agency.</span></>}>
-        That was 2019. We're still small, still a bit stubborn, and still building brands for people who care how their business looks.
+        We're still small, still a bit stubborn, and still building brands for people who care how their business looks.
       </PageIntro>
       <section className="mx-auto grid max-w-7xl gap-12 px-5 py-20 md:px-8 lg:grid-cols-2">
         <img src={wall} alt="Campaign posters in our studio" loading="lazy" width={1280} height={960} className="rounded-3xl object-cover shadow-soft" />

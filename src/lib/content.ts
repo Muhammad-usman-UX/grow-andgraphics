@@ -2,6 +2,15 @@ import coffee from "@/assets/work-coffee.jpg";
 import fintech from "@/assets/work-fintech.jpg";
 import wall from "@/assets/work-social.jpg";
 import hero from "@/assets/hero.jpg";
+import toico from "@/assets/work-toico.jpg.asset.json";
+import aidecode from "@/assets/work-aidecode.jpg.asset.json";
+import louvray from "@/assets/work-louvray.jpg.asset.json";
+import h2hats from "@/assets/work-h2hats.jpg.asset.json";
+import animalRush from "@/assets/work-animal-rush.jpg.asset.json";
+import heartza from "@/assets/work-heartza.jpg.asset.json";
+import jrreed from "@/assets/work-jrreed.jpg.asset.json";
+import tinySeat from "@/assets/work-tiny-seat.jpg.asset.json";
+import fullcustom from "@/assets/work-fullcustom.jpg.asset.json";
 
 export const services = [
   {

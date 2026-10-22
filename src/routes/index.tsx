@@ -27,7 +27,7 @@ function Home() {
       <section className="grid-paper relative overflow-hidden">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-16 md:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-24">
           <div>
-            <p className="eyebrow animate-rise">Design studio · Est. 2019</p>
+            <p className="eyebrow animate-rise">Design studio</p>
             <h1 className="mt-5 animate-rise text-5xl font-extrabold leading-[1.02] md:text-7xl">
               Good design should
               <br />
@@ -42,7 +42,7 @@ function Home() {
               <Link to="/shop" className="btn-outline">Explore products</Link>
             </div>
             <dl className="mt-14 grid max-w-md grid-cols-3 gap-6 border-t border-border pt-6">
-              {[["120+", "projects shipped"], ["38", "repeat clients"], ["6", "people, 1 studio"]].map(([n, l]) => (
+              {[["20", "recent projects"], ["38", "repeat clients"], ["6", "people, 1 studio"]].map(([n, l]) => (
                 <div key={l}>
                   <dt className="font-display text-2xl font-extrabold">{n}</dt>
                   <dd className="mt-1 text-xs text-muted-foreground">{l}</dd>
@@ -55,8 +55,8 @@ function Home() {
             <img src={hero} alt="Brand identity work laid out on a desk" width={1280} height={1440} className="rounded-[1.75rem] object-cover shadow-soft" />
             <div className="absolute -bottom-6 -left-6 hidden rounded-2xl border border-border bg-card p-4 shadow-soft md:block">
               <p className="eyebrow">Latest</p>
-              <p className="mt-1 font-display font-bold">Oceanik rebrand</p>
-              <p className="text-xs text-muted-foreground">Identity, print, web</p>
+              <p className="mt-1 font-display font-bold">AI Decode website</p>
+              <p className="text-xs text-muted-foreground">Web · Editorial design</p>
             </div>
           </div>
         </div>
