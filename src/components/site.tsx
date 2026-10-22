@@ -133,10 +133,7 @@ export function ProductCard({ p }: { p: Product }) {
         )}
       </div>
       <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="font-display text-base font-bold">{p.name}</h3>
-          <span className="shrink-0 font-display font-bold">${p.price}</span>
-        </div>
+        <h3 className="font-display text-base font-bold">{p.name}</h3>
         <p className="mt-1.5 text-sm text-muted-foreground">{p.blurb}</p>
         <p className="mt-4 flex items-center gap-1 text-xs font-semibold text-primary opacity-70 group-hover:opacity-100">
           {p.category} <ArrowUpRight className="h-3.5 w-3.5" />
