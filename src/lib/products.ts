@@ -156,7 +156,7 @@ export function getProduct(slug: string) {
   return products.find((p) => p.slug === slug);
 }
 
-export type SortKey = "featured" | "newest" | "price-asc" | "price-desc";
+export type SortKey = "featured" | "newest";
 
 export function filterProducts(list: Product[], opts: { q?: string; category?: string; sort?: SortKey }) {
   const q = (opts.q ?? "").trim().toLowerCase();
@@ -168,12 +168,6 @@ export function filterProducts(list: Product[], opts: { q?: string; category?: s
   switch (opts.sort) {
     case "newest":
       out = [...out].sort((a, b) => b.added - a.added);
-      break;
-    case "price-asc":
-      out = [...out].sort((a, b) => a.price - b.price);
-      break;
-    case "price-desc":
-      out = [...out].sort((a, b) => b.price - a.price);
       break;
   }
   return out;

@@ -59,8 +59,6 @@ function Shop() {
               className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold outline-none">
               <option value="featured">Featured</option>
               <option value="newest">Newest</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
             </select>
           </div>
         </div>
