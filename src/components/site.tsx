@@ -99,7 +99,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-primary-foreground/10">
         <p className="mx-auto max-w-7xl px-5 py-6 text-xs text-primary-foreground/50 md:px-8">
-          © {new Date().getFullYear()} Grow &amp; Graphics. Shop items shown are previews — the store isn't open yet.
+          © 2026 Grow &amp; Graphics. Shop items shown are previews — the store isn't open yet.
         </p>
       </div>
     </footer>

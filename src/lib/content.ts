@@ -1,7 +1,12 @@
-import coffee from "@/assets/work-coffee.jpg";
-import fintech from "@/assets/work-fintech.jpg";
-import wall from "@/assets/work-social.jpg";
-import hero from "@/assets/hero.jpg";
+import toico from "@/assets/work-toico.jpg.asset.json";
+import aidecode from "@/assets/work-aidecode.jpg.asset.json";
+import louvray from "@/assets/work-louvray.jpg.asset.json";
+import h2hats from "@/assets/work-h2hats.jpg.asset.json";
+import animalRush from "@/assets/work-animal-rush.jpg.asset.json";
+import heartza from "@/assets/work-heartza.jpg.asset.json";
+import jrreed from "@/assets/work-jrreed.jpg.asset.json";
+import tinySeat from "@/assets/work-tiny-seat.jpg.asset.json";
+import fullcustom from "@/assets/work-fullcustom.jpg.asset.json";
 
 export const services = [
   {
@@ -27,8 +32,13 @@ export const services = [
 ];
 
 export const work = [
-  { title: "Oceanik", tags: "Identity · Print · Website", image: hero },
-  { title: "Verdant Coffee Co.", tags: "Packaging · Brand refresh", image: coffee },
-  { title: "Mintly", tags: "Product design · Web app", image: fintech },
-  { title: "Evergreen campaign", tags: "Social · Out-of-home", image: wall },
+  { title: "TOICO × Sanman", tags: "Co-branded identity · Trade-show walls", image: toico.url },
+  { title: "AI Decode", tags: "Website · Editorial design", image: aidecode.url },
+  { title: "Louvray Jewelry", tags: "Identity · Guidelines · Packaging", image: louvray.url },
+  { title: "H2 Hats", tags: "Social campaign · Merch graphics", image: h2hats.url },
+  { title: "Animal Rush Wildlife Co.", tags: "Logo design · Apparel", image: animalRush.url },
+  { title: "Heartza", tags: "Logo design · Kitchen products", image: heartza.url },
+  { title: "J.R. Reed Booster Club", tags: "Business cards · Print", image: jrreed.url },
+  { title: "The Tiny Seat Company", tags: "Logo design · Badge", image: tinySeat.url },
+  { title: "Full Custom AI", tags: "Logo design · Dark & light marks", image: fullcustom.url },
 ];
