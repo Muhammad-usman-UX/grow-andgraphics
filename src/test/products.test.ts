@@ -4,7 +4,7 @@ import { filterProducts, products } from "@/lib/products";
 describe("shop filters", () => {
   it("sorts by price low to high", () => {
     const out = filterProducts(products, { sort: "price-asc" });
-    expect(out[0].price).toBe(12);
+    expect(out[0]?.price).toBe(12);
   });
   it("filters by category", () => {
     const out = filterProducts(products, { category: "Icons" });
