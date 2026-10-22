@@ -87,7 +87,7 @@ export function SiteFooter() {
         <div>
           <p className="eyebrow !text-primary-foreground/50">Say hello</p>
           <ul className="mt-4 space-y-2 text-sm text-primary-foreground/80">
-            <li>hello@growandgraphics.com</li>
+            <li>meet.withmuhammad1@gmail.com</li>
             <li>+00 000 000 0000</li>
             <li className="flex gap-4 pt-2">
               {["Instagram", "Behance", "LinkedIn"].map((s) => (

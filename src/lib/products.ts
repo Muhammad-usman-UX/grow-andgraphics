@@ -14,7 +14,6 @@ export interface Product {
   name: string;
   blurb: string;
   description: string;
-  price: number;
   category: Category;
   image: string;
   badge?: "Popular" | "New";
@@ -32,7 +31,6 @@ export const products: Product[] = [
     blurb: "60 Instagram layouts we actually use with clients.",
     description:
       "Most template packs look great in the preview and fall apart once your own photos go in. We built this one out of real client feeds, so the layouts survive messy product shots and long captions.",
-    price: 39,
     category: "Templates",
     image: social,
     badge: "Popular",
@@ -46,7 +44,6 @@ export const products: Product[] = [
     blurb: "A 48-page guidelines doc you fill in, not build.",
     description:
       "The same structure we hand over at the end of every identity project: logo rules, colour, type, tone of voice and a do/don't spread. Swap your assets in over an afternoon.",
-    price: 79,
     category: "Branding",
     image: brandbook,
     badge: "Popular",
@@ -60,7 +57,6 @@ export const products: Product[] = [
     blurb: "240 icons on a 24px grid. Two weights.",
     description:
       "Drawn by hand, checked at 16px, and named sensibly so you can find 'invoice' without scrolling through 'document-3'.",
-    price: 24,
     category: "Icons",
     image: icons,
     badge: "New",
@@ -74,7 +70,6 @@ export const products: Product[] = [
     blurb: "18 slides in the order investors expect.",
     description:
       "Problem, solution, traction, ask. We've helped a few founders through seed rounds and this is the deck skeleton we keep coming back to.",
-    price: 49,
     category: "Templates",
     image: deck,
     added: 8,
@@ -87,7 +82,6 @@ export const products: Product[] = [
     blurb: "Bags, boxes and labels, shot on stone.",
     description:
       "Photographic mockups with smart objects, so your label wraps the way paper actually does. Originally made for a coffee roaster we worked with.",
-    price: 32,
     category: "Print",
     image: coffee,
     badge: "New",
@@ -101,7 +95,6 @@ export const products: Product[] = [
     blurb: "Finance UI with charts that aren't just decoration.",
     description:
       "Components for balance cards, transaction lists and spending breakdowns, with light and dark versions and auto-layout throughout.",
-    price: 89,
     category: "UI Kits",
     image: fintech,
     badge: "Popular",
@@ -115,7 +108,6 @@ export const products: Product[] = [
     blurb: "Bold type-led posters for launches and events.",
     description:
       "Big headlines, tight grids. Set up in A-sizes and social crops so one campaign covers the wall and the feed.",
-    price: 29,
     category: "Print",
     image: wall,
     added: 5,
@@ -128,7 +120,6 @@ export const products: Product[] = [
     blurb: "Letterhead, cards, folders. The boring bits, done well.",
     description:
       "Every new brand needs these and nobody wants to design them. Bleed and crop marks are already sorted for most print shops.",
-    price: 35,
     category: "Branding",
     image: hero,
     added: 4,
@@ -140,7 +131,6 @@ export const products: Product[] = [
     name: "Highlight Covers",
     blurb: "80 tidy covers for your Instagram profile.",
     description: "Small detail, big difference on a profile page. Colour-matchable in two clicks.",
-    price: 12,
     category: "Icons",
     image: social,
     badge: "New",
@@ -154,7 +144,6 @@ export const products: Product[] = [
     blurb: "Hero, pricing, FAQ, footer. Snap them together.",
     description:
       "Sections we've refined over dozens of client sites. Responsive variants are included, so you're not guessing at mobile.",
-    price: 59,
     category: "UI Kits",
     image: fintech,
     added: 3,
