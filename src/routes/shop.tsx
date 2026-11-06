@@ -32,8 +32,8 @@ function Shop() {
 
   return (
     <>
-      <PageIntro eyebrow="Shop · preview" title="The toolbox, opening soon.">
-        Everything here is sample content while we finish the store. Have a browse — nothing can be bought just yet.
+      <PageIntro eyebrow="Shop" title="Design, ordered like takeout.">
+        Pick a service, tell us what you need, and we deliver. The template kits are still cooking — they're marked Coming soon.
       </PageIntro>
       <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
