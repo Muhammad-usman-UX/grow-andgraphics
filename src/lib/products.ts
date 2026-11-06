@@ -1,13 +1,11 @@
 import social from "@/assets/p-social.jpg";
 import brandbook from "@/assets/p-brandbook.jpg";
 import icons from "@/assets/p-icons.jpg";
-import deck from "@/assets/p-deck.jpg";
 import coffee from "@/assets/work-coffee.jpg";
 import fintech from "@/assets/work-fintech.jpg";
-import wall from "@/assets/work-social.jpg";
 import hero from "@/assets/hero.jpg";
 
-export type Category = "Templates" | "Branding" | "Icons" | "UI Kits" | "Print";
+export type Category = "Services" | "Templates" | "Branding" | "Icons" | "UI Kits" | "Print";
 
 export interface Product {
   slug: string;
@@ -20,11 +18,69 @@ export interface Product {
   added: number; // higher = newer
   includes: string[];
   format: string;
+  /** Set only on buyable services, in PKR. */
+  pricePkr?: number;
+  /** Human-readable delivery time, e.g. "3 days". */
+  delivery?: string;
+  /** Preview kits: visible in the shop but not purchasable. */
+  comingSoon?: boolean;
 }
 
-export const categories: Category[] = ["Templates", "Branding", "Icons", "UI Kits", "Print"];
+export const categories: Category[] = ["Services", "Templates", "Branding", "Icons", "UI Kits", "Print"];
+
+/** Optional checkout add-on, in PKR. */
+export const AGENT_HELP_PRICE_PKR = 2000;
+export const AGENT_HELP_LABEL = "Agent Help — Let our AI agent do it for you";
+
+export function formatPkr(amount: number) {
+  return `Rs. ${amount.toLocaleString("en-PK")}`;
+}
 
 export const products: Product[] = [
+  {
+    slug: "logo-design",
+    name: "Logo Design",
+    blurb: "A logo built around your brand, not a template.",
+    description:
+      "Tell us about your business and we design a logo that fits it — not a recycled mark with your name typed in. You get the final files in PNG and JPG, including a transparent-background version, and two rounds of revisions to get it right.",
+    category: "Services",
+    image: hero,
+    badge: "Popular",
+    added: 12,
+    includes: ["PNG + JPG files", "Transparent background version", "2 revisions"],
+    format: "PNG / JPG",
+    pricePkr: 5000,
+    delivery: "3 days",
+  },
+  {
+    slug: "instagram-post",
+    name: "Instagram Post",
+    blurb: "One post, designed properly, in 24 hours.",
+    description:
+      "A single Instagram post designed to match your brand — sized at 1080×1080 and delivered as both JPG and PNG. Two revisions included, so you're not stuck with the first draft.",
+    category: "Services",
+    image: social,
+    badge: "New",
+    added: 11,
+    includes: ["1080×1080 design", "JPG + PNG files", "2 revisions"],
+    format: "JPG / PNG",
+    pricePkr: 1500,
+    delivery: "24 hours",
+  },
+  {
+    slug: "facebook-banner",
+    name: "Facebook Banner",
+    blurb: "A page cover that looks like you mean it.",
+    description:
+      "Your Facebook page cover (820×312) designed to fit your brand, delivered as JPG and PNG. Two revisions included.",
+    category: "Services",
+    image: brandbook,
+    added: 10,
+    includes: ["820×312 cover design", "JPG + PNG files", "2 revisions"],
+    format: "JPG / PNG",
+    pricePkr: 2000,
+    delivery: "48 hours",
+  },
   {
     slug: "feed-starter-pack",
     name: "Feed Starter Pack",
@@ -37,6 +93,7 @@ export const products: Product[] = [
     added: 9,
     includes: ["60 post layouts", "20 story frames", "Caption cheat-sheet"],
     format: "Figma + Canva",
+    comingSoon: true,
   },
   {
     slug: "brand-book-kit",
@@ -50,6 +107,7 @@ export const products: Product[] = [
     added: 7,
     includes: ["48 editable pages", "Logo clearspace grids", "Print-ready PDF export"],
     format: "Figma + InDesign",
+    comingSoon: true,
   },
   {
     slug: "line-icons-vol-1",
@@ -60,21 +118,10 @@ export const products: Product[] = [
     category: "Icons",
     image: icons,
     badge: "New",
-    added: 12,
+    added: 8,
     includes: ["240 icons", "Regular + bold", "SVG, PNG, Figma components"],
     format: "SVG / Figma",
-  },
-  {
-    slug: "raise-pitch-deck",
-    name: "Raise Pitch Deck",
-    blurb: "18 slides in the order investors expect.",
-    description:
-      "Problem, solution, traction, ask. We've helped a few founders through seed rounds and this is the deck skeleton we keep coming back to.",
-    category: "Templates",
-    image: deck,
-    added: 8,
-    includes: ["18 master slides", "Chart templates", "Speaker notes guide"],
-    format: "Keynote, PowerPoint, Google Slides",
+    comingSoon: true,
   },
   {
     slug: "packaging-mockups",
@@ -85,9 +132,10 @@ export const products: Product[] = [
     category: "Print",
     image: coffee,
     badge: "New",
-    added: 11,
+    added: 6,
     includes: ["14 scenes", "Smart-object labels", "4K resolution"],
     format: "PSD",
+    comingSoon: true,
   },
   {
     slug: "ledger-dashboard-kit",
@@ -98,33 +146,10 @@ export const products: Product[] = [
     category: "UI Kits",
     image: fintech,
     badge: "Popular",
-    added: 6,
+    added: 5,
     includes: ["120+ components", "Desktop + mobile screens", "Design tokens"],
     format: "Figma",
-  },
-  {
-    slug: "campaign-poster-set",
-    name: "Campaign Poster Set",
-    blurb: "Bold type-led posters for launches and events.",
-    description:
-      "Big headlines, tight grids. Set up in A-sizes and social crops so one campaign covers the wall and the feed.",
-    category: "Print",
-    image: wall,
-    added: 5,
-    includes: ["12 poster layouts", "A1–A4 + social sizes", "Font pairing notes"],
-    format: "Figma + Illustrator",
-  },
-  {
-    slug: "stationery-suite",
-    name: "Stationery Suite",
-    blurb: "Letterhead, cards, folders. The boring bits, done well.",
-    description:
-      "Every new brand needs these and nobody wants to design them. Bleed and crop marks are already sorted for most print shops.",
-    category: "Branding",
-    image: hero,
-    added: 4,
-    includes: ["Business cards", "Letterhead + envelope", "Presentation folder"],
-    format: "InDesign + PDF",
+    comingSoon: true,
   },
   {
     slug: "story-highlight-covers",
@@ -134,26 +159,19 @@ export const products: Product[] = [
     category: "Icons",
     image: social,
     badge: "New",
-    added: 10,
+    added: 4,
     includes: ["80 covers", "Editable colours", "PNG + Figma"],
     format: "Figma / PNG",
-  },
-  {
-    slug: "landing-page-blocks",
-    name: "Landing Page Blocks",
-    blurb: "Hero, pricing, FAQ, footer. Snap them together.",
-    description:
-      "Sections we've refined over dozens of client sites. Responsive variants are included, so you're not guessing at mobile.",
-    category: "UI Kits",
-    image: fintech,
-    added: 3,
-    includes: ["70 sections", "Responsive variants", "Copywriting prompts"],
-    format: "Figma",
+    comingSoon: true,
   },
 ];
 
 export function getProduct(slug: string) {
   return products.find((p) => p.slug === slug);
+}
+
+export function isBuyable(p: Product) {
+  return typeof p.pricePkr === "number" && !p.comingSoon;
 }
 
 export type SortKey = "featured" | "newest";
