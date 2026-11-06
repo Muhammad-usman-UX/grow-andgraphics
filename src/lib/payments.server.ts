@@ -56,7 +56,7 @@ export async function createCheckoutSession(opts: {
 
 export interface PaymentEvent {
   type: string;
-  orderId?: string;
+  orderId?: string | undefined;
   paid: boolean;
 }
 
