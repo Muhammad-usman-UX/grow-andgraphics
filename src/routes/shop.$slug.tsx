@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Check, Clock } from "lucide-react";
-import { getProduct, products } from "@/lib/products";
+import { formatPkr, getProduct, isBuyable, products } from "@/lib/products";
 import { ProductCard } from "@/components/site";
 
 export const Route = createFileRoute("/shop/$slug")({
@@ -53,11 +53,29 @@ function ProductPage() {
               <li key={i} className="flex items-center gap-2"><Check className="h-4 w-4 text-mint" />{i}</li>
             ))}
           </ul>
-          <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
-            <div className="flex items-center gap-2 font-display font-bold"><Clock className="h-4 w-4" /> Preview only</div>
-            <p className="mt-2 text-sm text-muted-foreground">The store isn't live yet, so this can't be purchased. It'll be one of the first things we release.</p>
-            <button disabled className="btn-primary mt-4 w-full cursor-not-allowed justify-center opacity-60">Coming soon</button>
-          </div>
+          {isBuyable(p) ? (
+            <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
+              <div className="flex items-center justify-between">
+                <p className="font-display text-3xl font-extrabold">{formatPkr(p.pricePkr!)}</p>
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Clock className="h-4 w-4" /> Delivered in {p.delivery}
+                </p>
+              </div>
+              <Link to="/checkout/$slug" params={{ slug: p.slug }} className="btn-primary mt-4 w-full justify-center">
+                Buy now
+              </Link>
+              <p className="mt-3 text-xs text-muted-foreground">
+                No account needed. By buying you agree to our{" "}
+                <Link to="/refund-policy" className="font-semibold underline">refund policy</Link>.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
+              <div className="flex items-center gap-2 font-display font-bold"><Clock className="h-4 w-4" /> Coming soon</div>
+              <p className="mt-2 text-sm text-muted-foreground">This one isn't for sale yet. It'll be one of the first things we release.</p>
+              <button disabled className="btn-primary mt-4 w-full cursor-not-allowed justify-center opacity-60">Coming soon</button>
+            </div>
+          )}
         </div>
       </div>
       {related.length > 0 && (

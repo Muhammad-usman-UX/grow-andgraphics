@@ -7,10 +7,10 @@ import { categories, filterProducts, products, type SortKey } from "@/lib/produc
 export const Route = createFileRoute("/shop")({
   head: () => ({
     meta: [
-      { title: "Shop preview — Grow & Graphics" },
-      { name: "description", content: "A preview of Grow & Graphics' upcoming store: templates, brand kits, icons and UI kits." },
-      { property: "og:title", content: "Shop preview — Grow & Graphics" },
-      { property: "og:description", content: "Templates, brand kits, icons and UI kits. Coming soon." },
+      { title: "Shop — Grow & Graphics" },
+      { name: "description", content: "Order design services from Grow & Graphics: logo design, Instagram posts and Facebook banners, delivered fast." },
+      { property: "og:title", content: "Shop — Grow & Graphics" },
+      { property: "og:description", content: "Logo design, Instagram posts and Facebook banners, delivered fast. Template kits coming soon." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -32,8 +32,8 @@ function Shop() {
 
   return (
     <>
-      <PageIntro eyebrow="Shop · preview" title="The toolbox, opening soon.">
-        Everything here is sample content while we finish the store. Have a browse — nothing can be bought just yet.
+      <PageIntro eyebrow="Shop" title="Design, ordered like takeout.">
+        Pick a service, tell us what you need, and we deliver. The template kits are still cooking — they're marked Coming soon.
       </PageIntro>
       <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
