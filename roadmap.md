@@ -5,11 +5,12 @@
 - [x] Database: orders table, admin roles, RLS
 - [x] Products: 3 PKR services buyable, 6 kits "Coming Soon"
 - [x] Isolated payment module (Stripe test, swappable)
-- [ ] Server functions: create checkout, order-by-token, admin list/update
-- [ ] Stripe webhook route (marks paid only via webhook)
-- [ ] Pages: checkout, /order/<token>, refund policy, /auth, /admin
-- [ ] Shop UI: prices + Buy on services, Coming Soon on kits; footer links
-- [ ] Tests + build check + browser verification
-- [ ] BLOCKED (user): Stripe test secret key (form declined twice) — checkout can't charge until added
-- [ ] BLOCKED (user): Stripe webhook signing secret — needed so paid status can be confirmed
-- [ ] BLOCKED (user): admin account must sign up once at /auth with meet.withmuhammad1@gmail.com
+- [x] Server functions: create checkout, order-by-token, admin list/update
+- [x] Stripe webhook route (marks paid only via webhook)
+- [x] Pages: checkout, /order/<token>, refund policy, /auth, /admin
+- [x] Shop UI: prices + Buy on services, Coming Soon on kits; footer links
+- [x] Tests pass (3), build OK, browser-verified: shop, product, checkout, invalid order link, admin gate, graceful no-key error
+- [ ] BLOCKED (user): add Stripe TEST secret key (sk_test_...) — checkout can't open Stripe until then
+- [ ] BLOCKED (user): after key is added + app published, create webhook in Stripe dashboard → /api/public/stripe-webhook, then add STRIPE_WEBHOOK_SECRET — until then orders stay "pending"
+- [ ] BLOCKED (user): sign up once at /auth with meet.withmuhammad1@gmail.com to activate the admin account
+- [ ] Later: email delivery of order link needs a domain the user owns (More → Emails setup)
