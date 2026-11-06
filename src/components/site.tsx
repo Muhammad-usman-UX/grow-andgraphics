@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import logo from "@/assets/logo-icon.png";
-import type { Product } from "@/lib/products";
+import { formatPkr, type Product } from "@/lib/products";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -73,6 +73,9 @@ export function SiteFooter() {
           <p className="mt-4 max-w-sm text-sm text-primary-foreground/70">
             A small design studio. We make brands look like they mean it, and sell a few of the tools we use along the way.
           </p>
+          <Link to="/refund-policy" className="mt-4 inline-block text-sm text-primary-foreground/80 underline hover:text-mint">
+            Refund policy
+          </Link>
         </div>
         <div>
           <p className="eyebrow !text-primary-foreground/50">Studio</p>
@@ -99,7 +102,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-primary-foreground/10">
         <p className="mx-auto max-w-7xl px-5 py-6 text-xs text-primary-foreground/50 md:px-8">
-          © 2026 Grow &amp; Graphics. Shop items shown are previews — the store isn't open yet.
+          © 2026 Grow &amp; Graphics. Design services, delivered fast.
         </p>
       </div>
     </footer>
@@ -122,21 +125,30 @@ export function ProductCard({ p }: { p: Product }) {
           height={1024}
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
-        {p.badge && (
-          <span
-            className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider ${
-              p.badge === "New" ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
-            }`}
-          >
-            {p.badge}
+        {p.comingSoon ? (
+          <span className="absolute left-3 top-3 rounded-full bg-secondary px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted-foreground">
+            Coming soon
           </span>
+        ) : (
+          p.badge && (
+            <span
+              className={`absolute left-3 top-3 rounded-full px-3 py-1 text-[0.7rem] font-bold uppercase tracking-wider ${
+                p.badge === "New" ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
+              }`}
+            >
+              {p.badge}
+            </span>
+          )
         )}
       </div>
       <div className="p-5">
         <h3 className="font-display text-base font-bold">{p.name}</h3>
         <p className="mt-1.5 text-sm text-muted-foreground">{p.blurb}</p>
-        <p className="mt-4 flex items-center gap-1 text-xs font-semibold text-primary opacity-70 group-hover:opacity-100">
-          {p.category} <ArrowUpRight className="h-3.5 w-3.5" />
+        <p className="mt-4 flex items-center justify-between text-xs font-semibold text-primary">
+          <span className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
+            {p.category} <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+          {p.pricePkr != null && <span className="text-sm font-extrabold">{formatPkr(p.pricePkr)}</span>}
         </p>
       </div>
     </Link>
