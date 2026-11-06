@@ -7,10 +7,10 @@ import { categories, filterProducts, products, type SortKey } from "@/lib/produc
 export const Route = createFileRoute("/shop")({
   head: () => ({
     meta: [
-      { title: "Shop preview — Grow & Graphics" },
-      { name: "description", content: "A preview of Grow & Graphics' upcoming store: templates, brand kits, icons and UI kits." },
-      { property: "og:title", content: "Shop preview — Grow & Graphics" },
-      { property: "og:description", content: "Templates, brand kits, icons and UI kits. Coming soon." },
+      { title: "Shop — Grow & Graphics" },
+      { name: "description", content: "Order design services from Grow & Graphics: logo design, Instagram posts and Facebook banners, delivered fast." },
+      { property: "og:title", content: "Shop — Grow & Graphics" },
+      { property: "og:description", content: "Logo design, Instagram posts and Facebook banners, delivered fast. Template kits coming soon." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
