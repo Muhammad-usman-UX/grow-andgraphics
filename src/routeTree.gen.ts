@@ -21,6 +21,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as CheckoutSlugRouteImport } from './routes/checkout.$slug'
 import { Route as OrderTokenRouteImport } from './routes/order.$token'
 import { Route as ShopSlugRouteImport } from './routes/shop.$slug'
+import { Route as ApiPublicOrderDownloadRouteImport } from './routes/api/public/order-download'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -82,6 +83,11 @@ const ShopSlugRoute = ShopSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => ShopRoute,
 } as any)
+const ApiPublicOrderDownloadRoute = ApiPublicOrderDownloadRouteImport.update({
+  id: '/api/public/order-download',
+  path: '/api/public/order-download',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   id: '/api/public/stripe-webhook',
   path: '/api/public/stripe-webhook',
@@ -100,6 +106,7 @@ export interface FileRoutesByFullPath {
   '/checkout/$slug': typeof CheckoutSlugRoute
   '/order/$token': typeof OrderTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/api/public/order-download': typeof ApiPublicOrderDownloadRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -114,6 +121,7 @@ export interface FileRoutesByTo {
   '/checkout/$slug': typeof CheckoutSlugRoute
   '/order/$token': typeof OrderTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/api/public/order-download': typeof ApiPublicOrderDownloadRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesById {
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/checkout/$slug': typeof CheckoutSlugRoute
   '/order/$token': typeof OrderTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/api/public/order-download': typeof ApiPublicOrderDownloadRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRouteTypes {
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
     | '/checkout/$slug'
     | '/order/$token'
     | '/shop/$slug'
+    | '/api/public/order-download'
     | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -160,6 +170,7 @@ export interface FileRouteTypes {
     | '/checkout/$slug'
     | '/order/$token'
     | '/shop/$slug'
+    | '/api/public/order-download'
     | '/api/public/stripe-webhook'
   id:
     | '__root__'
@@ -175,6 +186,7 @@ export interface FileRouteTypes {
     | '/checkout/$slug'
     | '/order/$token'
     | '/shop/$slug'
+    | '/api/public/order-download'
     | '/api/public/stripe-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRouteWithChildren
   CheckoutSlugRoute: typeof CheckoutSlugRoute
   OrderTokenRoute: typeof OrderTokenRoute
+  ApiPublicOrderDownloadRoute: typeof ApiPublicOrderDownloadRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopSlugRouteImport
       parentRoute: typeof ShopRoute
     }
+    '/api/public/order-download': {
+      id: '/api/public/order-download'
+      path: '/api/public/order-download'
+      fullPath: '/api/public/order-download'
+      preLoaderRoute: typeof ApiPublicOrderDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stripe-webhook': {
       id: '/api/public/stripe-webhook'
       path: '/api/public/stripe-webhook'
@@ -320,6 +340,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRouteWithChildren,
   CheckoutSlugRoute: CheckoutSlugRoute,
   OrderTokenRoute: OrderTokenRoute,
+  ApiPublicOrderDownloadRoute: ApiPublicOrderDownloadRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport

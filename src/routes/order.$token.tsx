@@ -1,91 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Copy, MessageCircle, PartyPopper } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-import { formatPkr } from "@/lib/products";
-import { getOrderByToken } from "@/lib/orders.functions";
-
-export const Route = createFileRoute("/order/$token")({
-  loader: async ({ params }) => {
-    const order = await getOrderByToken({ data: { token: params.token } });
-    return { order, token: params.token };
-  },
-  head: () => ({
-    meta: [{ title: "Your order — Grow & Graphics" }, { name: "robots", content: "noindex" }],
-  }),
-  component: OrderPage,
-});
-
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
+import { Copy, Download, Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { getOrderByToken, submitReview } from '@/lib/orders.functions';
+import { reviewSchema } from '@/lib/launch-schemas';
+export const Route = createFileRoute('/order/$token')({ loader: async ({params}) => ({ order: await getOrderByToken({data:{token:params.token}}), token:params.token }), head:()=>({meta:[{title:'Your project — Grow & Graphics'},{name:'description',content:'Your private design project and final delivery.'},{property:'og:title',content:'Your project — Grow & Graphics'},{property:'og:description',content:'Private design delivery.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex'}]}), component:OrderPage });
 function OrderPage() {
-  const { order, token } = Route.useLoaderData();
-  const [copied, setCopied] = useState(false);
-
-  if (!order) {
-    return (
-      <div className="mx-auto max-w-xl px-5 py-32 text-center">
-        <h1 className="text-3xl font-extrabold">This link isn't valid.</h1>
-        <p className="mt-3 text-muted-foreground">
-          Order links are private and only work once payment is complete. If you think this is a mistake, email us at meet.withmuhammad1@gmail.com.
-        </p>
-        <Link to="/shop" className="btn-primary mt-6">Back to the shop</Link>
-      </div>
-    );
-  }
-
-  const url = `${window.location.origin}/order/${token}`;
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`My Grow & Graphics order link: ${url}`)}`;
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Couldn't copy — long-press the link instead.");
-    }
-  }
-
-  return (
-    <section className="mx-auto max-w-2xl px-5 py-16 md:px-8">
-      <div className="animate-rise rounded-3xl border border-border bg-card p-8 shadow-soft">
-        <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
-            <PartyPopper className="h-6 w-6" />
-          </span>
-          <div>
-            <p className="eyebrow">Payment received</p>
-            <h1 className="text-2xl font-extrabold">Thanks, {order.customerName.split(" ")[0]} — your order is in.</h1>
-          </div>
-        </div>
-
-        <div className="mt-8 space-y-2 rounded-2xl bg-secondary p-5 text-sm">
-          <div className="flex justify-between"><span className="text-muted-foreground">Product</span><span className="font-semibold">{order.productName}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Agent Help</span><span className="font-semibold">{order.agentHelp ? "Yes" : "No"}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Total paid</span><span className="font-semibold">{formatPkr(order.totalPkr)}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Order status</span><span className="font-semibold">{order.orderStatus}</span></div>
-        </div>
-
-        <div className="mt-8 rounded-2xl border border-border p-5">
-          <h2 className="font-display font-bold">Next step: fill in your project details</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            We'll ask what you want designed — colours, text, references — right here. That form is coming next; for now, keep this link safe. It's the only way back to your order.
-          </p>
-        </div>
-
-        <div className="mt-8">
-          <p className="text-sm font-semibold">Your private order link</p>
-          <p className="mt-2 break-all rounded-xl bg-secondary px-4 py-3 font-mono text-xs text-muted-foreground">{url}</p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <button onClick={copyLink} className="btn-primary flex-1 justify-center">
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? "Copied" : "Copy link"}
-            </button>
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-outline flex-1 justify-center">
-              <MessageCircle className="h-4 w-4" /> Send this link to my WhatsApp
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+  const {order,token}=Route.useLoaderData(); const router=useRouter(); const review=useServerFn(submitReview); const [url,setUrl]=useState(''); const [rating,setRating]=useState(0); const [name,setName]=useState(order?.customerName??''); const [comment,setComment]=useState(''); const [busy,setBusy]=useState(false);
+  useEffect(()=>{setUrl(`${window.location.origin}/order/${token}`);},[token]);
+  if(!order)return <section className="mx-auto max-w-xl px-5 py-24"><h1 className="text-3xl font-bold">This link isn't valid.</h1><p className="mt-4">Email meet.withmuhammad1@gmail.com if you need help finding your project.</p><Link to="/shop" className="btn-primary mt-6">Back to the shop</Link></section>;
+  async function download(){setBusy(true);try{const response=await fetch(`/api/public/order-download?token=${encodeURIComponent(token)}`);if(!response.ok)throw new Error('Your file could not be downloaded. Please try again.');const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=order?.fileName||'final-file';anchor.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);await router.invalidate();}catch(e){toast.error(e instanceof Error?e.message:'Download failed.');}finally{setBusy(false);}}
+  async function send(e:React.FormEvent){e.preventDefault();const parsed=reviewSchema.safeParse({token,rating,name,comment});if(!parsed.success){toast.error('Choose 1–5 stars and enter your name and review.');return;}setBusy(true);try{await review({data:parsed.data});await router.invalidate();toast.success('Thank you — your review is waiting for approval.');}catch(e){toast.error(e instanceof Error?e.message:'Could not save review.');}finally{setBusy(false);}}
+  return <section className="mx-auto max-w-2xl px-5 py-16 md:px-8"><p className="eyebrow">{order.isFree?'FREE - Launch Offer':'Your project'}</p><h1 className="mt-3 text-3xl font-extrabold">Thanks, {order.customerName.split(' ')[0]} — your project is in.</h1><dl className="mt-8 space-y-3 border-y border-border py-6 text-sm"><div><dt className="text-muted-foreground">Order ID</dt><dd className="break-all font-mono">{order.id}</dd></div><div><dt className="text-muted-foreground">Product</dt><dd className="font-semibold">{order.productName}</dd></div><div><dt className="text-muted-foreground">Status</dt><dd>{order.orderStatus}</dd></div></dl><div className="mt-8"><h2 className="text-xl font-bold">Final files</h2>{order.hasFile?<Button onClick={download} disabled={busy} className="btn-primary mt-4 h-auto py-3"><Download />Download final file</Button>:<p className="mt-3 text-muted-foreground">Your file will appear here when it’s ready. We’ll contact you about your design on email or WhatsApp.</p>}</div>{order.downloaded&&(order.reviewed?<p className="mt-10 text-mint font-semibold">Thank you — your review has been submitted for approval.</p>:<form onSubmit={send} className="mt-10 space-y-4 border-t border-border pt-8"><h2 className="text-2xl font-bold">Leave a Review</h2><label className="block text-sm font-semibold">Product name<input readOnly value={order.productName} className="mt-2 w-full rounded-lg border border-border bg-secondary p-3" /></label><fieldset><legend className="text-sm font-semibold">Star rating (required)</legend><div className="mt-2 flex gap-2">{[1,2,3,4,5].map(n=><Button type="button" variant="ghost" size="icon" key={n} aria-label={`${n} star${n===1?'':'s'}`} aria-pressed={rating===n} onClick={()=>setRating(n)}><Star className={n<=rating?'fill-mint text-mint':'text-muted-foreground'} /></Button>)}</div></fieldset><label className="block text-sm font-semibold">Your name<input required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card p-3" /></label><label className="block text-sm font-semibold">Your review / comment<textarea required maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)} className="mt-2 w-full rounded-lg border border-border bg-card p-3" /></label><Button type="submit" disabled={busy}>Submit review</Button></form>)}<div className="mt-10 border-t border-border pt-6"><p className="font-semibold">Your private order link</p><p className="mt-2 break-all text-xs text-muted-foreground">{url}</p><Button variant="outline" className="mt-4" onClick={async()=>{try{await navigator.clipboard.writeText(url);toast.success('Link copied');}catch{toast.error('Could not copy link.');}}}><Copy />Copy link</Button></div></section>;
 }
