@@ -170,7 +170,7 @@ export function getProduct(slug: string) {
   return products.find((p) => p.slug === slug);
 }
 
-export function isBuyable(p: Product) {
+export function isBuyable(p: Product): p is Product & { pricePkr: number } {
   return typeof p.pricePkr === "number" && !p.comingSoon;
 }
 

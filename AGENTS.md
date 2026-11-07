@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Free launch uses zero-priced orders with partial unique indexes per product/contact; draft service prices live separately so launch orders never overwrite them.
+- Final files use private order-deliveries storage and token-authorized downloads; reviews require a persisted download and admin approval before public display.

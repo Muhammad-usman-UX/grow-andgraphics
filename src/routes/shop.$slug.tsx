@@ -1,12 +1,15 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Check, Clock } from "lucide-react";
 import { formatPkr, getProduct, isBuyable, products } from "@/lib/products";
+import { Reviews, reviewsOptions } from "@/components/reviews";
+import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site";
 
 export const Route = createFileRoute("/shop/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params, context }) => {
     const product = getProduct(params.slug);
     if (!product) throw notFound();
+    await context.queryClient.ensureQueryData(reviewsOptions);
     return { product };
   },
   head: ({ loaderData }) => ({
@@ -56,17 +59,17 @@ function ProductPage() {
           {isBuyable(p) ? (
             <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
               <div className="flex items-center justify-between">
-                <p className="font-display text-3xl font-extrabold">{formatPkr(p.pricePkr!)}</p>
+                <p className="font-display text-xl font-extrabold text-mint">FREE - Launch Offer</p>
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4" /> Delivered in {p.delivery}
                 </p>
               </div>
-              <Link to="/checkout/$slug" params={{ slug: p.slug }} className="btn-primary mt-4 w-full justify-center">
-                Buy now
-              </Link>
+              <p className="mt-2 text-muted-foreground"><s>{formatPkr(p.pricePkr)}</s></p>
+              <Button asChild className="mt-4 h-auto py-3"><Link to="/checkout/$slug" params={{ slug: p.slug }} className="btn-primary mt-4 w-full justify-center">
+                Get It Free
+              </Link></Button>
               <p className="mt-3 text-xs text-muted-foreground">
-                No account needed. By buying you agree to our{" "}
-                <Link to="/refund-policy" className="font-semibold underline">refund policy</Link>.
+                One free order per product per email or WhatsApp number.
               </p>
             </div>
           ) : (
@@ -78,6 +81,7 @@ function ProductPage() {
           )}
         </div>
       </div>
+      <Reviews slug={p.slug} />
       {related.length > 0 && (
         <div className="mt-24">
           <h2 className="text-2xl font-extrabold">You might also like</h2>

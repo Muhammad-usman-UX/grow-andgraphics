@@ -3,9 +3,11 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import hero from "@/assets/hero.jpg";
 import { products } from "@/lib/products";
 import { ProductCard } from "@/components/site";
+import { Reviews, reviewsOptions } from "@/components/reviews";
 import { services, work } from "@/lib/content";
 
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(reviewsOptions),
   head: () => ({
     meta: [
       { title: "Grow & Graphics — Brand, web & social design studio" },
@@ -66,10 +68,10 @@ function Home() {
       <section className="mx-auto max-w-7xl px-5 py-24 md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="eyebrow">From the shop — preview</p>
+            <p className="eyebrow">From the shop — free launch</p>
             <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Tools from our own toolbox</h2>
             <p className="mt-3 max-w-xl text-muted-foreground">
-              Templates and kits pulled out of real client projects. The store isn't open yet; this is a sneak peek.
+              Start with a free logo, Instagram post or Facebook banner. Templates and kits are coming soon.
             </p>
           </div>
           <Link to="/shop" className="btn-outline">See everything</Link>
@@ -118,6 +120,8 @@ function Home() {
           ))}
         </div>
       </section>
+
+      <Reviews homepage />
 
       {/* Intro */}
       <section className="border-y border-border bg-secondary">

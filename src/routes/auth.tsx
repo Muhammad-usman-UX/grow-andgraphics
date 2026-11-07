@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
-    meta: [{ title: "Sign in — Grow & Graphics" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Sign in — Grow & Graphics" }, { name: "description", content: "Studio sign-in for managing Grow & Graphics projects and reviews." }, { property: "og:title", content: "Studio sign-in — Grow & Graphics" }, { property: "og:description", content: "Manage design projects and customer reviews." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }],
   }),
   component: AuthPage,
 });

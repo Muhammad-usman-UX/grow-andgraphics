@@ -32,8 +32,8 @@ function Shop() {
 
   return (
     <>
-      <PageIntro eyebrow="Shop" title="Design, ordered like takeout.">
-        Pick a service, tell us what you need, and we deliver. The template kits are still cooking — they're marked Coming soon.
+      <PageIntro eyebrow="Shop" title="FREE - Launch Offer">
+        Logo, post or banner — your first one is on us. The template kits stay Coming soon.
       </PageIntro>
       <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -53,7 +53,7 @@ function Shop() {
           <div className="flex gap-3">
             <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 focus-within:border-ring">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search templates…" className="w-full min-w-0 bg-transparent text-sm outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products…" className="w-full min-w-0 bg-transparent text-sm outline-none" />
             </label>
             <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort"
               className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold outline-none">

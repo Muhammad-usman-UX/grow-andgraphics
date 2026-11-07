@@ -22,7 +22,12 @@ export type Database = {
           customer_email: string
           customer_name: string
           customer_whatsapp: string
+          downloaded_at: string | null
+          email_key: string | null
+          final_file_name: string | null
+          final_file_path: string | null
           id: string
+          is_free: boolean
           order_status: string
           payment_status: string
           price_pkr: number
@@ -30,6 +35,7 @@ export type Database = {
           product_slug: string
           stripe_session_id: string | null
           total_pkr: number
+          whatsapp_key: string | null
         }
         Insert: {
           access_token?: string
@@ -38,7 +44,12 @@ export type Database = {
           customer_email: string
           customer_name: string
           customer_whatsapp: string
+          downloaded_at?: string | null
+          email_key?: string | null
+          final_file_name?: string | null
+          final_file_path?: string | null
           id?: string
+          is_free?: boolean
           order_status?: string
           payment_status?: string
           price_pkr: number
@@ -46,6 +57,7 @@ export type Database = {
           product_slug: string
           stripe_session_id?: string | null
           total_pkr: number
+          whatsapp_key?: string | null
         }
         Update: {
           access_token?: string
@@ -54,7 +66,12 @@ export type Database = {
           customer_email?: string
           customer_name?: string
           customer_whatsapp?: string
+          downloaded_at?: string | null
+          email_key?: string | null
+          final_file_name?: string | null
+          final_file_path?: string | null
           id?: string
+          is_free?: boolean
           order_status?: string
           payment_status?: string
           price_pkr?: number
@@ -62,6 +79,66 @@ export type Database = {
           product_slug?: string
           stripe_session_id?: string | null
           total_pkr?: number
+          whatsapp_key?: string | null
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          approved: boolean
+          comment: string
+          created_at: string
+          id: string
+          name: string
+          order_id: string
+          product_name: string
+          product_slug: string
+          rating: number
+        }
+        Insert: {
+          approved?: boolean
+          comment: string
+          created_at?: string
+          id?: string
+          name: string
+          order_id: string
+          product_name: string
+          product_slug: string
+          rating: number
+        }
+        Update: {
+          approved?: boolean
+          comment?: string
+          created_at?: string
+          id?: string
+          name?: string
+          order_id?: string
+          product_name?: string
+          product_slug?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_prices: {
+        Row: {
+          normal_price_pkr: number
+          product_slug: string
+        }
+        Insert: {
+          normal_price_pkr: number
+          product_slug: string
+        }
+        Update: {
+          normal_price_pkr?: number
+          product_slug?: string
         }
         Relationships: []
       }
