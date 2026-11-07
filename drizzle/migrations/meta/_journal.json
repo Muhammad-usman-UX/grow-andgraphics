@@ -8,6 +8,13 @@
       "when": 1793969706240,
       "tag": "0000_orders_and_admin_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794044231325,
+      "tag": "0001_free_launch_orders_reviews",
+      "breakpoints": true
     }
   ]
 }
