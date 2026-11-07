@@ -91,7 +91,8 @@ export function SiteFooter() {
           <p className="eyebrow !text-primary-foreground/50">Say hello</p>
           <ul className="mt-4 space-y-2 text-sm text-primary-foreground/80">
             <li>meet.withmuhammad1@gmail.com</li>
-            <li>+00 000 000 0000</li>
+            <li><a href="https://wa.me/923273915504" className="hover:text-mint">WhatsApp: +923273915504</a></li>
+            <li>Remote/Ryk Pakistan</li>
             <li className="flex gap-4 pt-2">
               {["Instagram", "Behance", "LinkedIn"].map((s) => (
                 <a key={s} href="#" className="hover:text-mint">{s}</a>
