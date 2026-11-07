@@ -1,4 +1,10 @@
-# Roadmap — real shop with guest checkout
+# Roadmap — Free launch
+
+- [ ] Pause payments and preserve draft prices
+- [ ] Free guest orders and atomic per-product contact limits
+- [ ] Admin final-file delivery and guest download
+- [ ] Download-gated reviews, admin moderation, approved testimonials and averages
+- [ ] Verify real order, delivery, review and moderation flow
 
 - [x] Save standing rules to memory
 - [x] Enable Lovable Cloud + email sign-in
