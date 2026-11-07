@@ -1,5 +1,6 @@
 # Roadmap — Free launch
 
+- [ ] Add UI/UX Audit as a free launch service and verify guest ordering
 - [x] Pause payments and preserve draft prices
 - [x] Free guest orders and atomic per-product contact limits
 - [x] Implement admin final-file delivery and guest download
