@@ -46,14 +46,14 @@ function Contact() {
         <aside className="space-y-8">
           {[
             [Mail, "Email", "meet.withmuhammad1@gmail.com"],
-            [Phone, "Phone", "+00 000 000 0000"],
-            [MapPin, "Studio", "Your city, your country"],
+            [Phone, "WhatsApp", "+923273915504"],
+            [MapPin, "Studio Location", "Remote/Ryk Pakistan"],
           ].map(([Icon, l, v]) => {
             const I = Icon as typeof Mail;
             return (
               <div key={l as string} className="flex gap-4">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-mint-soft text-primary"><I className="h-5 w-5" /></span>
-                <div><p className="eyebrow">{l as string}</p><p className="mt-1 font-semibold">{v as string}</p></div>
+                <div><p className="eyebrow">{l as string}</p><p className="mt-1 font-semibold">{l === "WhatsApp" ? <a href="https://wa.me/923273915504" className="hover:text-mint">{v as string}</a> : v as string}</p></div>
               </div>
             );
           })}
