@@ -1,153 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { LogOut } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { listOrders, updateOrderStatus } from "@/lib/orders.functions";
-import { formatPkr } from "@/lib/products";
-
-export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({
-    meta: [{ title: "Orders — Grow & Graphics admin" }, { name: "robots", content: "noindex" }],
-  }),
-  component: AdminPage,
-});
-
-const ORDER_STATUSES = ["New", "In progress", "Delivered", "Cancelled"] as const;
-
-function AdminPage() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [paymentFilter, setPaymentFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-
-  const { data: orders, error, isLoading } = useQuery({
-    queryKey: ["admin-orders"],
-    queryFn: () => listOrders(),
-    retry: false,
-  });
-
-  const filtered = useMemo(
-    () =>
-      (orders ?? []).filter(
-        (o) =>
-          (paymentFilter === "all" || o.payment_status === paymentFilter) &&
-          (statusFilter === "all" || o.order_status === statusFilter),
-      ),
-    [orders, paymentFilter, statusFilter],
-  );
-
-  async function signOut() {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
-  }
-
-  async function setStatus(id: string, orderStatus: string) {
-    await updateOrderStatus({ data: { id, orderStatus: orderStatus as (typeof ORDER_STATUSES)[number] } });
-    queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
-  }
-
-  if (error) {
-    return (
-      <section className="mx-auto max-w-xl px-5 py-32 text-center">
-        <h1 className="text-3xl font-extrabold">This area is for the studio only.</h1>
-        <p className="mt-3 text-muted-foreground">You're signed in, but this account doesn't have admin access.</p>
-        <button onClick={signOut} className="btn-outline mt-6">Sign out</button>
-      </section>
-    );
-  }
-
-  const selectCls = "rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold outline-none";
-
-  return (
-    <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="eyebrow">Admin</p>
-          <h1 className="mt-2 text-3xl font-extrabold">Orders</h1>
-        </div>
-        <button onClick={signOut} className="btn-outline">
-          <LogOut className="h-4 w-4" /> Sign out
-        </button>
-      </div>
-
-      <div className="mt-8 flex flex-wrap gap-3">
-        <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} aria-label="Filter by payment status" className={selectCls}>
-          <option value="all">All payments</option>
-          <option value="pending">Pending</option>
-          <option value="paid">Paid</option>
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter by order status" className={selectCls}>
-          <option value="all">All statuses</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </div>
-
-      {isLoading ? (
-        <p className="mt-12 text-muted-foreground">Loading orders…</p>
-      ) : filtered.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-border p-16 text-center text-muted-foreground">
-          No orders match that filter yet.
-        </div>
-      ) : (
-        <div className="mt-8 overflow-x-auto rounded-2xl border border-border bg-card">
-          <table className="w-full min-w-[900px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Product</th>
-                <th className="px-4 py-3">Agent Help</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Order status</th>
-                <th className="px-4 py-3">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((o) => (
-                <tr key={o.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold">{o.customer_name}</p>
-                    <p className="text-xs text-muted-foreground">{o.customer_email}</p>
-                    <p className="text-xs text-muted-foreground">{o.customer_whatsapp}</p>
-                  </td>
-                  <td className="px-4 py-3">{o.product_name}</td>
-                  <td className="px-4 py-3">{o.agent_help ? "Yes" : "No"}</td>
-                  <td className="px-4 py-3 font-semibold">{formatPkr(o.total_pkr)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        o.payment_status === "paid" ? "bg-accent text-accent-foreground" : "bg-secondary text-muted-foreground"
-                      }`}
-                    >
-                      {o.payment_status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={o.order_status}
-                      onChange={(e) => setStatus(o.id, e.target.value)}
-                      aria-label={`Order status for ${o.customer_name}`}
-                      className="rounded-lg border border-border bg-card px-2 py-1 text-sm outline-none"
-                    >
-                      {ORDER_STATUSES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(o.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
+import { createFileRoute } from '@tanstack/react-router';
+import { queryOptions, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { useState } from 'react';
+import { Upload, LogOut, Check, EyeOff, Copy } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { listOrders, updateOrderStatus, attachDelivery } from '@/lib/orders.functions';
+import { listReviews, moderateReview } from '@/lib/reviews.functions';
+const ordersOptions = queryOptions({ queryKey:['admin-orders'],queryFn:()=>listOrders(),retry:false });
+const moderationOptions = queryOptions({ queryKey:['admin-reviews'],queryFn:()=>listReviews(),retry:false });
+export const Route = createFileRoute('/_authenticated/admin')({loader:async({context})=>{await Promise.all([context.queryClient.ensureQueryData(ordersOptions),context.queryClient.ensureQueryData(moderationOptions)]);}, head:()=>({meta:[{title:'Orders & reviews — Grow & Graphics admin'},{name:'description',content:'Manage design orders, final deliveries and review approvals.'},{property:'og:title',content:'Grow & Graphics admin'},{property:'og:description',content:'Manage orders and reviews.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex'}]}),errorComponent:()=> <section className="mx-auto max-w-xl px-5 py-24"><h1 className="text-2xl font-bold">This area is for the studio only.</h1><p className="mt-4">Your account may not have admin access, or orders could not be loaded.</p></section>,component:AdminPage});
+const statuses=['Free Order','New','In progress','Delivered','Cancelled'] as const;
+function AdminPage(){
+ const {data:orders}=useSuspenseQuery(ordersOptions);const {data:reviews}=useSuspenseQuery(moderationOptions);const query=useQueryClient();const status=useServerFn(updateOrderStatus);const delivery=useServerFn(attachDelivery);const moderate=useServerFn(moderateReview);const [tab,setTab]=useState('orders');const [filter,setFilter]=useState('all');const [busy,setBusy]=useState<string|null>(null);
+ async function upload(id:string,file:File){setBusy(id);try{if(file.size>20*1024*1024)throw new Error('Please choose a file smaller than 20 MB.');if(!/\.(png|jpe?g|zip)$/i.test(file.name))throw new Error('Choose PNG, JPG or ZIP final files.');const ext=file.name.split('.').pop()?.toLowerCase()||'zip';const path=`${id}/${crypto.randomUUID()}.${ext}`;const {error}=await supabase.storage.from('order-deliveries').upload(path,file);if(error)throw new Error('Could not upload the file.');await delivery({data:{id,path,name:file.name}});await query.invalidateQueries({queryKey:['admin-orders']});toast.success('Final file delivered');}catch(e){toast.error(e instanceof Error?e.message:'Delivery failed.');}finally{setBusy(null);}}
+ async function moderation(id:string,approved:boolean){setBusy(id);try{await moderate({data:{id,approved}});await Promise.all([query.invalidateQueries({queryKey:['admin-reviews']}),query.invalidateQueries({queryKey:['approved-reviews']})]);}catch{toast.error('Could not update review.');}finally{setBusy(null);}}
+ return <section className="mx-auto max-w-7xl px-5 py-12 md:px-8"><div className="flex flex-wrap justify-between gap-4"><div><p className="eyebrow">Admin</p><h1 className="mt-2 text-3xl font-extrabold">Orders & reviews</h1></div><Button variant="outline" onClick={()=>supabase.auth.signOut()}><LogOut />Sign out</Button></div><div className="mt-8 flex gap-2"><Button variant={tab==='orders'?'default':'outline'} onClick={()=>setTab('orders')}>Orders</Button><Button variant={tab==='reviews'?'default':'outline'} onClick={()=>setTab('reviews')}>Reviews</Button></div>{tab==='orders'?<><select aria-label="Filter by order status" value={filter} onChange={e=>setFilter(e.target.value)} className="mt-6 rounded-lg border border-border bg-card p-3"><option value="all">All statuses</option>{statuses.map(s=><option key={s}>{s}</option>)}</select><div className="mt-8 overflow-x-auto"><table className="w-full min-w-[800px] text-left text-sm"><thead><tr className="border-b border-border">{['Customer','Product','Order status','Final file','Private link'].map(h=><th key={h} className="p-3">{h}</th>)}</tr></thead><tbody>{(orders??[]).filter(o=>filter==='all'||o.order_status===filter).map(o=><tr key={o.id} className="border-b border-border"><td className="p-3"><p className="font-semibold">{o.customer_name}</p><p>{o.customer_email}</p><p>{o.customer_whatsapp}</p></td><td className="p-3">{o.product_name}<p className="text-mint">{o.is_free?'FREE - Launch Offer':'Earlier order'}</p><p className="text-xs text-muted-foreground break-all">{o.id}</p></td><td className="p-3"><select value={o.order_status} aria-label={`Order status for ${o.customer_name}`} className="rounded-lg border border-border bg-card p-2" onChange={async e=>{try{await status({data:{id:o.id,orderStatus:e.target.value as typeof statuses[number]}});await query.invalidateQueries({queryKey:['admin-orders']});}catch{toast.error('Could not update status.');}}}>{statuses.map(s=><option key={s}>{s}</option>)}</select></td><td className="p-3"><p className="max-w-48 break-all text-xs">{o.final_file_name}</p><label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border p-2"><Upload className="h-4 w-4" />{busy===o.id?'Uploading…':'Upload final file'}<input aria-label={`Final file for ${o.customer_name}`} type="file" accept=".png,.jpg,.jpeg,.zip" className="sr-only" disabled={busy===o.id} onChange={e=>{const f=e.target.files?.[0];if(f)void upload(o.id,f);e.target.value='';}} /></label></td><td className="p-3"><Button size="icon" variant="outline" title="Copy order link" onClick={async()=>{try{await navigator.clipboard.writeText(`${window.location.origin}/order/${o.access_token}`);toast.success('Order link copied');}catch{toast.error('Could not copy.');}}}><Copy /></Button></td></tr>)}</tbody></table>{!orders?.length&&<p className="mt-6 text-muted-foreground">No orders yet.</p>}</div></>:<div className="mt-8 space-y-6">{!reviews?.length&&<p className="text-muted-foreground">No reviews yet.</p>}{reviews?.map(r=><article key={r.id} className="border-b border-border pb-6"><p className="font-bold">{r.product_name} · {r.rating} / 5</p><p className="mt-2 break-words">{r.comment}</p><p className="mt-2 text-sm text-muted-foreground">{r.name} · {r.approved?'Approved':'Hidden / awaiting approval'}</p><div className="mt-3 flex gap-3"><Button disabled={busy===r.id||r.approved} onClick={()=>moderation(r.id,true)}><Check />Approve</Button><Button variant="outline" disabled={busy===r.id||!r.approved} onClick={()=>moderation(r.id,false)}><EyeOff />Hide</Button></div></article>)}</div>}</section>;
 }

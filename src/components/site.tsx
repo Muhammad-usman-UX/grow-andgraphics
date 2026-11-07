@@ -144,11 +144,12 @@ export function ProductCard({ p }: { p: Product }) {
       <div className="p-5">
         <h3 className="font-display text-base font-bold">{p.name}</h3>
         <p className="mt-1.5 text-sm text-muted-foreground">{p.blurb}</p>
+        {p.pricePkr != null && !p.comingSoon && <div className="mt-4"><p className="font-bold text-mint">FREE - Launch Offer</p><s className="text-sm text-muted-foreground">{formatPkr(p.pricePkr)}</s><p className="mt-2 text-xs text-muted-foreground">{p.delivery} · 2 revisions</p><p className="mt-3 text-sm font-bold text-primary">Get It Free <ArrowUpRight className="inline h-4 w-4" /></p></div>}
         <p className="mt-4 flex items-center justify-between text-xs font-semibold text-primary">
           <span className="flex items-center gap-1 opacity-70 group-hover:opacity-100">
             {p.category} <ArrowUpRight className="h-3.5 w-3.5" />
           </span>
-          {p.pricePkr != null && <span className="text-sm font-extrabold">{formatPkr(p.pricePkr)}</span>}
+          
         </p>
       </div>
     </Link>

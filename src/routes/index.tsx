@@ -3,9 +3,11 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import hero from "@/assets/hero.jpg";
 import { products } from "@/lib/products";
 import { ProductCard } from "@/components/site";
+import { Reviews, reviewsOptions } from "@/components/reviews";
 import { services, work } from "@/lib/content";
 
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(reviewsOptions),
   head: () => ({
     meta: [
       { title: "Grow & Graphics — Brand, web & social design studio" },
@@ -118,6 +120,8 @@ function Home() {
           ))}
         </div>
       </section>
+
+      <Reviews homepage />
 
       {/* Intro */}
       <section className="border-y border-border bg-secondary">
