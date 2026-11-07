@@ -8,9 +8,9 @@ export const Route = createFileRoute("/shop")({
   head: () => ({
     meta: [
       { title: "Shop — Grow & Graphics" },
-      { name: "description", content: "Order design services from Grow & Graphics: logo design, Instagram posts and Facebook banners, delivered fast." },
+      { name: "description", content: "Free launch services from Grow & Graphics: logo design, Instagram posts, Facebook banners and UI/UX audits." },
       { property: "og:title", content: "Shop — Grow & Graphics" },
-      { property: "og:description", content: "Logo design, Instagram posts and Facebook banners, delivered fast. Template kits coming soon." },
+      { property: "og:description", content: "Free logo design, Instagram posts, Facebook banners and UI/UX audits during launch. Template kits coming soon." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -33,7 +33,7 @@ function Shop() {
   return (
     <>
       <PageIntro eyebrow="Shop" title="FREE - Launch Offer">
-        Logo, post or banner — your first one is on us. The template kits stay Coming soon.
+        Logo, post, banner or UI/UX audit — your first one is on us. The template kits stay Coming soon.
       </PageIntro>
       <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

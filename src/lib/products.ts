@@ -20,6 +20,8 @@ export interface Product {
   format: string;
   /** Set only on buyable services, in PKR. */
   pricePkr?: number;
+  /** Launch services can be free even before a normal price is set. */
+  freeLaunch?: boolean;
   /** Human-readable delivery time, e.g. "3 days". */
   delivery?: string;
   /** Preview kits: visible in the shop but not purchasable. */
@@ -80,6 +82,19 @@ export const products: Product[] = [
     format: "JPG / PNG",
     pricePkr: 2000,
     delivery: "48 hours",
+  },
+  {
+    slug: "ui-ux-audit",
+    name: "UI/UX Audit",
+    blurb: "Find the friction in your website or app.",
+    description:
+      "A fresh look at your website or app: what feels confusing, what gets in the way, and what to fix first. We'll get in touch for your link and send you a PDF with clear, practical recommendations.",
+    category: "Services",
+    image: fintech,
+    added: 13,
+    includes: ["Usability and visual design review", "Prioritised recommendations", "PDF audit report"],
+    format: "PDF",
+    freeLaunch: true,
   },
   {
     slug: "feed-starter-pack",
@@ -170,8 +185,8 @@ export function getProduct(slug: string) {
   return products.find((p) => p.slug === slug);
 }
 
-export function isBuyable(p: Product): p is Product & { pricePkr: number } {
-  return typeof p.pricePkr === "number" && !p.comingSoon;
+export function isBuyable(p: Product): boolean {
+  return (p.freeLaunch === true || typeof p.pricePkr === "number") && !p.comingSoon;
 }
 
 export type SortKey = "featured" | "newest";

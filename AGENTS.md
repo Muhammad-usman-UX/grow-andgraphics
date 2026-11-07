@@ -10,4 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Free launch uses zero-priced orders with partial unique indexes per product/contact; draft service prices live separately so launch orders never overwrite them.
+- Service claim eligibility is independent of an optional normal price; unpriced free-launch services never display a fabricated price or delivery deadline.
 - Final files use private order-deliveries storage and token-authorized downloads; reviews require a persisted download and admin approval before public display.
