@@ -14,15 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      order_drafts: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          note: string | null
+          order_id: string
+          prompt: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          note?: string | null
+          order_id: string
+          prompt?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          note?: string | null
+          order_id?: string
+          prompt?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_drafts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           access_token: string
+          admin_note: string | null
           agent_help: boolean
+          brief: Json | null
+          client_change_request: string | null
           created_at: string
           customer_email: string
           customer_name: string
           customer_whatsapp: string
           downloaded_at: string | null
+          draft_file_name: string | null
+          draft_file_path: string | null
+          draft_prompt: string | null
           email_key: string | null
           final_file_name: string | null
           final_file_path: string | null
@@ -33,18 +80,26 @@ export type Database = {
           price_pkr: number
           product_name: string
           product_slug: string
+          reference_file_path: string | null
+          revision_count: number
           stripe_session_id: string | null
           total_pkr: number
           whatsapp_key: string | null
         }
         Insert: {
           access_token?: string
+          admin_note?: string | null
           agent_help?: boolean
+          brief?: Json | null
+          client_change_request?: string | null
           created_at?: string
           customer_email: string
           customer_name: string
           customer_whatsapp: string
           downloaded_at?: string | null
+          draft_file_name?: string | null
+          draft_file_path?: string | null
+          draft_prompt?: string | null
           email_key?: string | null
           final_file_name?: string | null
           final_file_path?: string | null
@@ -55,18 +110,26 @@ export type Database = {
           price_pkr: number
           product_name: string
           product_slug: string
+          reference_file_path?: string | null
+          revision_count?: number
           stripe_session_id?: string | null
           total_pkr: number
           whatsapp_key?: string | null
         }
         Update: {
           access_token?: string
+          admin_note?: string | null
           agent_help?: boolean
+          brief?: Json | null
+          client_change_request?: string | null
           created_at?: string
           customer_email?: string
           customer_name?: string
           customer_whatsapp?: string
           downloaded_at?: string | null
+          draft_file_name?: string | null
+          draft_file_path?: string | null
+          draft_prompt?: string | null
           email_key?: string | null
           final_file_name?: string | null
           final_file_path?: string | null
@@ -77,6 +140,8 @@ export type Database = {
           price_pkr?: number
           product_name?: string
           product_slug?: string
+          reference_file_path?: string | null
+          revision_count?: number
           stripe_session_id?: string | null
           total_pkr?: number
           whatsapp_key?: string | null
