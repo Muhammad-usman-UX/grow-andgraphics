@@ -15,6 +15,13 @@
       "when": 1794044231325,
       "tag": "0001_free_launch_orders_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794140209962,
+      "tag": "0002_free_order_briefs_and_drafts",
+      "breakpoints": true
     }
   ]
 }
