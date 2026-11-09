@@ -20,33 +20,33 @@ export function buildDraftPrompt(slug: string, brief: Brief, note?: string): str
   switch (slug) {
     case 'logo-design':
       prompt = [
-        `Design a professional logo for "${brief.businessName}"${brief.tagline ? ` (tagline: "${brief.tagline}")` : ''}.`,
-        `Industry: ${brief.industry}. Style: ${brief.style}. Colours the client likes: ${brief.colours}.`,
-        `The logo will be used: ${brief.usage}.`,
+        `Design a professional logo for "${brief['businessName']}"${brief['tagline'] ? ` (tagline: "${brief['tagline']}")` : ''}.`,
+        `Industry: ${brief['industry']}. Style: ${brief['style']}. Colours the client likes: ${brief['colours']}.`,
+        `The logo will be used: ${brief['usage']}.`,
         'Clean vector-style logo on a plain white background, centred, no mockup, no watermark, high quality.',
       ].join(' ');
       break;
     case 'instagram-post':
       prompt = [
-        `Design an Instagram ${brief.size === 'story' ? 'story (1080x1920, portrait)' : 'post (1080x1080, square)'} graphic.`,
-        `Headline text: "${brief.headline}". Caption / offer: "${brief.caption}".`,
-        `Brand colours: ${brief.colours}.`,
+        `Design an Instagram ${brief['size'] === 'story' ? 'story (1080x1920, portrait)' : 'post (1080x1080, square)'} graphic.`,
+        `Headline text: "${brief['headline']}". Caption / offer: "${brief['caption']}".`,
+        `Brand colours: ${brief['colours']}.`,
         'Modern social media design, bold readable typography, polished layout, no watermark.',
       ].join(' ');
       break;
     case 'facebook-banner':
       prompt = [
-        `Design a Facebook page cover banner (820x312, wide landscape) for "${brief.businessName}".`,
-        `Headline text: "${brief.headline}". Brand colours: ${brief.colours}.`,
+        `Design a Facebook page cover banner (820x312, wide landscape) for "${brief['businessName']}".`,
+        `Headline text: "${brief['headline']}". Brand colours: ${brief['colours']}.`,
         'Professional wide banner design, readable typography, no watermark.',
       ].join(' ');
       break;
     default:
       prompt = [
-        `You are a senior UI/UX auditor. Write a practical audit report for ${brief.url}.`,
-        `Area to audit: ${brief.auditArea}. Client's main goal: ${brief.mainGoal}.`,
-        brief.problems ? `Problems the client already noticed: ${brief.problems}.` : '',
-        brief.targetUsers ? `Target users: ${brief.targetUsers}.` : '',
+        `You are a senior UI/UX auditor. Write a practical audit report for ${brief['url']}.`,
+        `Area to audit: ${brief['auditArea']}. Client's main goal: ${brief['mainGoal']}.`,
+        brief['problems'] ? `Problems the client already noticed: ${brief['problems']}.` : '',
+        brief['targetUsers'] ? `Target users: ${brief['targetUsers']}.` : '',
         'Structure the report with clear headings: Summary, What works well, Key issues (ordered by priority), Quick wins, and Recommended next steps. Be specific and practical, written in plain English.',
       ].filter(Boolean).join(' ');
   }
@@ -192,7 +192,7 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
   let contentType: string;
   if (order.product_slug === 'ui-ux-audit') {
     const report = await generateAuditText(prompt, apiKey);
-    bytes = await buildAuditPdf(order.product_name, brief.url ?? '', report);
+    bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report);
     ext = 'pdf';
     contentType = 'application/pdf';
   } else {
