@@ -73,6 +73,58 @@ export const briefSchemas = {
 } as const;
 export type BriefSlug = keyof typeof briefSchemas;
 
+export interface BriefField {
+  key: string;
+  label: string;
+  required: boolean;
+  options?: { value: string; label: string }[];
+  placeholder?: string;
+  textarea?: boolean;
+}
+
+/** Step 2 project-details fields, rendered per product on the order page. */
+export const briefFields: Record<BriefSlug, BriefField[]> = {
+  'logo-design': [
+    { key: 'businessName', label: 'Business name', required: true },
+    { key: 'tagline', label: 'Tagline (optional)', required: false },
+    { key: 'industry', label: 'Industry', required: true },
+    { key: 'colours', label: 'Colours you like', required: true },
+    { key: 'style', label: 'Style', required: true, options: [
+      { value: 'modern', label: 'Modern' },
+      { value: 'minimal', label: 'Minimal' },
+      { value: 'luxury', label: 'Luxury' },
+      { value: 'playful', label: 'Playful' },
+    ] },
+    { key: 'usage', label: 'Where will the logo be used?', required: true, placeholder: 'Website, social media, packaging…' },
+  ],
+  'instagram-post': [
+    { key: 'headline', label: 'Headline / main text', required: true },
+    { key: 'caption', label: 'Caption / offer', required: true },
+    { key: 'colours', label: 'Colours', required: true },
+    { key: 'size', label: 'Size', required: true, options: [
+      { value: 'square', label: '1080×1080 (post)' },
+      { value: 'story', label: '1080×1920 (story)' },
+    ] },
+    { key: 'dateNeeded', label: 'Date needed (optional)', required: false },
+  ],
+  'facebook-banner': [
+    { key: 'businessName', label: 'Business name', required: true },
+    { key: 'headline', label: 'Headline text', required: true },
+    { key: 'colours', label: 'Colours', required: true },
+  ],
+  'ui-ux-audit': [
+    { key: 'url', label: 'Website or app URL', required: true, placeholder: 'https://' },
+    { key: 'auditArea', label: 'What should we audit?', required: true, options: [
+      { value: 'Homepage', label: 'Homepage' },
+      { value: 'Checkout', label: 'Checkout' },
+      { value: 'Mobile', label: 'Mobile' },
+      { value: 'Full site', label: 'Full site' },
+    ] },
+    { key: 'mainGoal', label: 'Main goal', required: true, placeholder: 'More sales, fewer drop-offs…' },
+    { key: 'problems', label: 'Problems you have noticed (optional)', required: false, textarea: true },
+  ],
+};
+
 export const submitBriefSchema = tokenSchema.extend({
   slug: z.enum(['logo-design', 'instagram-post', 'facebook-banner', 'ui-ux-audit']),
   brief: z.record(z.string(), z.string()),
