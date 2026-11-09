@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import logo from "@/assets/logo-icon.png";
-import { formatPkr, isBuyable, type Product } from "@/lib/products";
+import { formatPkr, isBuyable, GOOGLE_REVIEW_URL, type Product } from "@/lib/products";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -73,9 +73,14 @@ export function SiteFooter() {
           <p className="mt-4 max-w-sm text-sm text-primary-foreground/70">
             A small design studio. We make brands look like they mean it, and sell a few of the tools we use along the way.
           </p>
-          <Link to="/refund-policy" className="mt-4 inline-block text-sm text-primary-foreground/80 underline hover:text-mint">
-            Refund policy
-          </Link>
+          <div className="mt-4 flex flex-col gap-2 text-sm">
+            <Link to="/refund-policy" className="inline-block text-primary-foreground/80 underline hover:text-mint">
+              Refund policy
+            </Link>
+            <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="inline-block text-primary-foreground/80 underline hover:text-mint">
+              Review us on Google
+            </a>
+          </div>
         </div>
         <div>
           <p className="eyebrow !text-primary-foreground/50">Studio</p>

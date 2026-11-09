@@ -34,6 +34,9 @@ export const categories: Category[] = ["Services", "Templates", "Branding", "Ico
 export const AGENT_HELP_PRICE_PKR = 2000;
 export const AGENT_HELP_LABEL = "Agent Help — Let our AI agent do it for you";
 
+/** Public Google review link, shown after a project is completed and in the footer. */
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CezGoiZtjb_sEAI/review";
+
 export function formatPkr(amount: number) {
   return `Rs. ${amount.toLocaleString("en-PK")}`;
 }
