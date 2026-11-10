@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
+import { draftIsVisible, reviewIsAllowed } from './order-rules';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { getProduct } from '@/lib/products';
 import {
@@ -31,11 +32,11 @@ export const createFreeOrder = createServerFn({ method: 'POST' }).inputValidator
 
 export const getOrderByToken = createServerFn({ method: 'GET' }).inputValidator(v => tokenSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order, error } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, customer_name, order_status, is_free, final_file_name, final_file_path, downloaded_at, brief, admin_note, draft_file_name, draft_file_path, revision_count').eq('access_token', data.token).or('is_free.eq.true,payment_status.eq.paid').maybeSingle();
+  const { data: order, error } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, customer_name, order_status, is_free, final_file_name, final_file_path, downloaded_at, brief, admin_note, draft_file_name, draft_file_path, revision_count, generation_state, generation_error, client_approved_at, google_review_clicked, google_review_done').eq('access_token', data.token).or('is_free.eq.true,payment_status.eq.paid').maybeSingle();
   if (error) throw new Error('Could not load your order.');
   if (!order) return null;
-  const { data: review } = await supabaseAdmin.from('reviews').select('id').eq('order_id', order.id).maybeSingle();
-  const draftVisible = order.order_status === 'First Draft Ready for Client Review' && Boolean(order.draft_file_path);
+  const { data: review } = await supabaseAdmin.from('reviews').select('id, rating').eq('order_id', order.id).maybeSingle();
+  const draftVisible = draftIsVisible(order.order_status) && Boolean(order.draft_file_path);
   return {
     id: order.id,
     productName: order.product_name,
@@ -48,6 +49,13 @@ export const getOrderByToken = createServerFn({ method: 'GET' }).inputValidator(
     downloaded: Boolean(order.downloaded_at),
     reviewed: Boolean(review),
     hasBrief: Boolean(order.brief),
+    brief: order.brief as Record<string,string> | null,
+    generationState: order.generation_state,
+    generationError: order.generation_error,
+    clientApproved: Boolean(order.client_approved_at),
+    reviewRating: review?.rating ?? null,
+    googleDone: order.google_review_done,
+    googleClicked: order.google_review_clicked,
     adminNote: order.admin_note,
     draftVisible,
     draftFileName: draftVisible ? order.draft_file_name : null,
@@ -58,8 +66,8 @@ export const getOrderByToken = createServerFn({ method: 'GET' }).inputValidator(
 
 export const submitReview = createServerFn({ method: 'POST' }).inputValidator(v => reviewSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, downloaded_at').eq('access_token', data.token).maybeSingle();
-  if (!order?.downloaded_at) throw new Error('Download your final file before leaving a review.');
+  const { data: order } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, downloaded_at, order_status, client_approved_at').eq('access_token', data.token).maybeSingle();
+  if (!order || !reviewIsAllowed(order.order_status, Boolean(order.client_approved_at), Boolean(order.downloaded_at))) throw new Error('Download your final file before leaving a review.');
   const { error } = await supabaseAdmin.from('reviews').insert({ order_id: order.id, product_slug: order.product_slug, product_name: order.product_name, rating: data.rating, name: data.name, comment: data.comment, approved: false });
   if (error?.code === '23505') throw new Error('You have already submitted a review for this order.');
   if (error) throw new Error('Could not save your review. Please try again.');
@@ -71,32 +79,23 @@ export const submitBrief = createServerFn({ method: 'POST' }).inputValidator(v =
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data: order } = await supabaseAdmin.from('orders').select('id, product_slug, product_name, customer_name, order_status').eq('access_token', data.token).maybeSingle();
   if (!order) throw new Error('This link is not valid.');
-  if (!['Client Confirmed', 'Details Submitted'].includes(order.order_status)) throw new Error('Your project details are already in progress.');
+  if (!['Client Confirmed', 'Free Order', 'New'].includes(order.order_status)) throw new Error('Your project details are already in progress.');
   const schema = briefSchemas[order.product_slug as BriefSlug];
   if (!schema) throw new Error('This service is unavailable.');
   const brief = schema.parse(data.brief);
+  if(data.referenceFilePath && (!data.referenceFilePath.startsWith(`${order.id}/reference-`)||data.referenceFilePath.includes('..'))) throw new Error('Invalid reference image.');
   const { error } = await supabaseAdmin.from('orders').update({ brief, reference_file_path: data.referenceFilePath ?? null, admin_note: null, order_status: 'Details Submitted' }).eq('id', order.id);
   if (error) throw new Error('Could not save your project details. Please try again.');
-  try {
-    const { runDraftGeneration, ADMIN_NOTIFY_EMAIL } = await import('./drafts.server');
-    await runDraftGeneration(order.id);
-    const { sendEmail, adminDraftEmail } = await import('./email.server');
-    const mail = adminDraftEmail({ productName: order.product_name, customerName: order.customer_name });
-    await sendEmail({ to: ADMIN_NOTIFY_EMAIL, ...mail });
-    return { draftReady: true };
-  } catch {
-    // Brief is saved; the studio can regenerate the draft from the admin dashboard.
-    return { draftReady: false };
-  }
+  return { draftReady: false };
 });
 
 /** Client approves the first draft: it becomes the final delivery. */
 export const approveDraft = createServerFn({ method: 'POST' }).inputValidator(v => tokenSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order } = await supabaseAdmin.from('orders').select('id, order_status, draft_file_path, draft_file_name').eq('access_token', data.token).maybeSingle();
+  const { data: order } = await supabaseAdmin.from('orders').select('id, order_status, draft_file_path, draft_file_name, draft_bundle_path, draft_bundle_name').eq('access_token', data.token).maybeSingle();
   if (!order) throw new Error('This link is not valid.');
   if (order.order_status !== 'First Draft Ready for Client Review' || !order.draft_file_path) throw new Error('There is no draft waiting for your approval.');
-  const { error } = await supabaseAdmin.from('orders').update({ final_file_path: order.draft_file_path, final_file_name: order.draft_file_name, downloaded_at: null, order_status: 'Delivered' }).eq('id', order.id);
+  const { error } = await supabaseAdmin.from('orders').update({ final_file_path: order.draft_bundle_path || order.draft_file_path, final_file_name: order.draft_bundle_name || order.draft_file_name, downloaded_at: null, client_approved_at: new Date().toISOString(), order_status: 'Delivered' }).eq('id', order.id);
   if (error) throw new Error('Could not approve the draft. Please try again.');
   return { ok: true };
 });
@@ -110,22 +109,16 @@ export const requestChanges = createServerFn({ method: 'POST' }).inputValidator(
   if (!canRequestChanges(order.revision_count)) throw new Error('You have used both revision rounds for this free order.');
   const { count } = await supabaseAdmin.from('order_drafts').select('id', { count: 'exact', head: true }).eq('order_id', order.id);
   if ((count ?? 0) >= MAX_DRAFT_VERSIONS) throw new Error('This order has reached its regeneration limit.');
-  const { error } = await supabaseAdmin.from('orders').update({ revision_count: order.revision_count + 1, client_change_request: data.comment, order_status: 'Needs Work' }).eq('id', order.id);
+  const { error } = await supabaseAdmin.from('orders').update({ revision_count: order.revision_count + 1, client_change_request: data.comment, order_status: 'Needs Work', generation_state:'idle', generation_lease_until:null }).eq('id', order.id);
   if (error) throw new Error('Could not send your changes. Please try again.');
-  try {
-    const { runDraftGeneration } = await import('./drafts.server');
-    await runDraftGeneration(order.id, { note: data.comment });
-    return { draftReady: true };
-  } catch {
-    return { draftReady: false };
-  }
+  return { draftReady: false };
 });
 
 /** Signed preview URL for the client to view the approved draft. */
 export const getClientDraftUrl = createServerFn({ method: 'GET' }).inputValidator(v => tokenSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data: order } = await supabaseAdmin.from('orders').select('order_status, draft_file_path').eq('access_token', data.token).maybeSingle();
-  if (!order?.draft_file_path || order.order_status !== 'First Draft Ready for Client Review') throw new Error('No draft is available to preview yet.');
+  if (!order?.draft_file_path || !draftIsVisible(order.order_status)) throw new Error('No draft is available to preview yet.');
   const { data: signed, error } = await supabaseAdmin.storage.from('order-deliveries').createSignedUrl(order.draft_file_path, 3600);
   if (error || !signed) throw new Error('Could not load the draft preview.');
   return { url: signed.signedUrl };
@@ -138,13 +131,14 @@ async function requireAdmin(context: { supabase: any; userId: string }) {
 
 export const listOrders = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await requireAdmin(context);
-  const { data, error } = await context.supabase.from('orders').select('id, access_token, product_name, customer_name, customer_email, customer_whatsapp, total_pkr, payment_status, order_status, final_file_name, is_free').order('created_at', { ascending: false });
+  const { data, error } = await context.supabase.from('orders').select('id, access_token, product_name, customer_name, customer_email, customer_whatsapp, total_pkr, payment_status, order_status, final_file_name, is_free, brief, product_slug, draft_file_name, draft_file_path, draft_prompt, admin_note, client_change_request, revision_count, generation_state, generation_error, generation_count, google_review_clicked, google_review_done, private_feedback, created_at').order('created_at', { ascending: false });
   if (error) throw new Error('Could not load orders.');
   return data;
 });
 
 export const updateOrderStatus = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(v => orderStatusSchema.parse(v)).handler(async ({ data, context }) => {
   await requireAdmin(context);
+  if(['Delivered','First Draft Ready for Client Review','Draft Ready for Admin Review'].includes(data.orderStatus)) throw new Error('Use draft approval or delivery actions instead.');
   const { error } = await context.supabase.from('orders').update({ order_status: data.orderStatus }).eq('id', data.id);
   if (error) throw new Error('Could not update the order.');
   return { ok: true };
@@ -155,7 +149,7 @@ export const attachDelivery = createServerFn({ method: 'POST' }).middleware([req
   if (!data.path.startsWith(`${data.id}/`) || data.path.includes('..')) throw new Error('Invalid delivery file.');
   const { data: files, error: fileError } = await context.supabase.storage.from('order-deliveries').list(data.id);
   if (fileError || !files?.some(f => `${data.id}/${f.name}` === data.path)) throw new Error('Upload the final file first.');
-  const { error } = await context.supabase.from('orders').update({ final_file_path: data.path, final_file_name: data.name, downloaded_at: null, order_status: 'Delivered' }).eq('id', data.id);
+  const { error } = await context.supabase.from('orders').update({ final_file_path: data.path, final_file_name: data.name, downloaded_at: null, order_status: 'First Draft Ready for Client Review', draft_file_path:data.path, draft_file_name:data.name, draft_bundle_path:data.path, draft_bundle_name:data.name }).eq('id', data.id);
   if (error) throw new Error('Could not attach the final file.');
   return { ok: true };
 });
@@ -200,19 +194,29 @@ export const regenerateDraft = createServerFn({ method: 'POST' }).middleware([re
   await requireAdmin(context);
   const { count } = await context.supabase.from('order_drafts').select('id', { count: 'exact', head: true }).eq('order_id', data.id);
   if ((count ?? 0) >= MAX_DRAFT_VERSIONS) throw new Error('This order has reached its regeneration limit.');
-  try {
-    const { runDraftGeneration } = await import('./drafts.server');
-    await runDraftGeneration(data.id, { note: data.note, promptOverride: data.prompt });
-    return { ok: true };
-  } catch (e) {
-    throw new Error(e instanceof Error ? e.message : 'Could not regenerate the draft.');
-  }
+  const { error } = await context.supabase.from('orders').update({admin_note:data.note,draft_prompt:data.prompt||null,order_status:'Needs Work',generation_state:'idle',generation_lease_until:null}).eq('id',data.id);
+  if(error)throw new Error('Could not save regeneration request.');
+  return {ok:true};
 });
 
 /** Ask Client for More Details — sends the order back to the brief step with a note. */
 export const askClientDetails = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(v => askDetailsSchema.parse(v)).handler(async ({ data, context }) => {
   await requireAdmin(context);
-  const { error } = await context.supabase.from('orders').update({ admin_note: data.note, order_status: 'Client Confirmed' }).eq('id', data.id);
+  const { error } = await context.supabase.from('orders').update({ admin_note: data.note, order_status: 'Client Confirmed', generation_state:'idle' }).eq('id', data.id);
   if (error) throw new Error('Could not send the request.');
   return { ok: true };
+});
+
+export const trackGoogleReview=createServerFn({method:'POST'}).inputValidator(v=>tokenSchema.extend({done:z.boolean().default(false)}).parse(v)).handler(async({data})=>{
+ const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+ const {data:order}=await supabaseAdmin.from('orders').select('id,order_status,client_approved_at,downloaded_at').eq('access_token',data.token).maybeSingle();
+ if(!order||!reviewIsAllowed(order.order_status,Boolean(order.client_approved_at),Boolean(order.downloaded_at)))throw new Error('Complete your project first.');
+ const {error}=await supabaseAdmin.from('orders').update(data.done?{google_review_done:true}:{google_review_clicked:true,google_review_clicked_at:new Date().toISOString()}).eq('id',order.id);
+ if(error)throw new Error('Could not save review progress.');return {ok:true};
+});
+export const sendPrivateFeedback=createServerFn({method:'POST'}).inputValidator(v=>changeRequestSchema.parse(v)).handler(async({data})=>{
+ const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
+ const {data:order}=await supabaseAdmin.from('orders').select('id,client_approved_at').eq('access_token',data.token).maybeSingle();
+ if(!order?.client_approved_at)throw new Error('Approve your project first.');
+ const {error}=await supabaseAdmin.from('orders').update({private_feedback:data.comment}).eq('id',order.id);if(error)throw new Error('Could not save feedback.');return {ok:true};
 });

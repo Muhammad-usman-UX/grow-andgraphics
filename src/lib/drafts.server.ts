@@ -6,6 +6,11 @@
  * to the client until an admin approves them.
  */
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { decode, encode } from 'fast-png';
+import jpeg from 'jpeg-js';
+import { zipSync } from 'fflate';
+import { createParser } from 'eventsource-parser';
+import { outputSize } from './order-rules';
 
 const GATEWAY_BASE = 'https://ai.gateway.lovable.dev/v1';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
@@ -54,42 +59,43 @@ export function buildDraftPrompt(slug: string, brief: Brief, note?: string): str
   return prompt;
 }
 
-async function generateImageBytes(prompt: string, apiKey: string): Promise<Uint8Array> {
-  const res = await fetch(`${GATEWAY_BASE}/images/generations`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: IMAGE_MODEL, prompt }),
-  });
-  if (!res.ok) throw new Error(`Image generation failed (${res.status})`);
-  const json = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
-  const item = json.data?.[0];
-  if (item?.b64_json) {
-    const binary = atob(item.b64_json);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return bytes;
-  }
-  if (item?.url) {
-    const img = await fetch(item.url);
-    if (!img.ok) throw new Error('Could not fetch the generated image');
-    return new Uint8Array(await img.arrayBuffer());
-  }
-  throw new Error('The image model returned no image');
+class GatewayError extends Error { constructor(message:string,public status:number){super(message);} }
+async function checkResponse(res:Response){if(!res.ok){const body=await res.json().catch(()=>({}));throw new GatewayError(body.error?.message||body.message||`AI generation failed (${res.status})`,res.status);}}
+async function generateImageBytes(prompt:string,apiKey:string,slug:string,size?:string,reference?:Blob):Promise<Uint8Array>{
+ const dimensions=slug==='facebook-banner'?'1536x1024':size==='story'?'1024x1792':'1024x1024';
+ const settings={model:IMAGE_MODEL,prompt,size:dimensions,quality:'medium',background:slug==='logo-design'?'transparent':'opaque',output_format:'png',stream:true,partial_images:1};
+ let body:BodyInit;let headers:Record<string,string>={Authorization:`Bearer ${apiKey}`};
+ if(reference){const form=new FormData();for(const [k,v] of Object.entries(settings))form.set(k,String(v));form.set('image',reference,'reference.png');body=form;}else{body=JSON.stringify(settings);headers['Content-Type']='application/json';}
+ const res=await fetch(`${GATEWAY_BASE}/images/${reference?'edits':'generations'}`,{method:'POST',headers,body});await checkResponse(res);
+ if(!res.body)throw new Error('Image response was empty');let final='';let error='';
+ const parser=createParser({onEvent(event){const payload=JSON.parse(event.data);const type=event.event||payload.type;if(type==='error'||payload.type==='error')error=payload.error?.message||'Image generation failed';if(type==='image_generation.completed'||type==='image_edit.completed')final=payload.b64_json||'';}});
+ const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();for(;;){const {done,value}=await reader.read();if(done)break;parser.feed(value);}
+ if(error)throw new GatewayError(error,403);if(!final)throw new Error('Image stream ended without a completed image');
+ return Uint8Array.from(atob(final),c=>c.charCodeAt(0));
+}
+function imageFiles(bytes:Uint8Array,width:number,height:number){
+ const image=decode(bytes);const rgba=new Uint8Array(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const source=(Math.min(image.height-1,Math.floor(y*image.height/height))*image.width+Math.min(image.width-1,Math.floor(x*image.width/width)))*image.channels;const target=(y*width+x)*4;rgba[target]=Number(image.data[source]);rgba[target+1]=Number(image.data[source+1]);rgba[target+2]=Number(image.data[source+2]);rgba[target+3]=image.channels===4?Number(image.data[source+3]):255;}
+ const png=encode({width,height,data:rgba,channels:4});const opaque=new Uint8Array(rgba);
+ for(let i=0;i<opaque.length;i+=4){const alpha=(rgba[i+3]??255)/255;for(let c=0;c<3;c++)opaque[i+c]=Math.round((rgba[i+c]??0)*alpha+255*(1-alpha));opaque[i+3]=255;}
+ return {png,jpg:jpeg.encode({width,height,data:opaque},90).data};
 }
 
 async function generateAuditText(prompt: string, apiKey: string): Promise<string> {
   const res = await fetch(`${GATEWAY_BASE}/responses`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    headers: { 'Lovable-API-Key': apiKey, 'X-Lovable-AIG-SDK':'fetch', 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: CHAT_MODEL,
       input: prompt,
-      reasoning: { effort: 'low' },
+      reasoning: { effort: 'low', summary:'auto' },
+      include:['reasoning.encrypted_content'],
       store: false,
       stream: true,
     }),
   });
-  if (!res.ok || !res.body) throw new Error(`Audit generation failed (${res.status})`);
+  await checkResponse(res);
+  if(!res.body)throw new Error('Audit response was empty');
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -141,7 +147,7 @@ async function buildAuditPdf(productName: string, url: string, report: string): 
     y -= size + gap;
   };
   const writeWrapped = (text: string, size: number, usedFont: typeof font) => {
-    for (const rawLine of text.split('\n')) {
+    for (const rawLine of text.replace(/[^\x20-\x7E\n]/g,' ').split('\n')) {
       const line = rawLine.trimEnd();
       if (!line) {
         y -= size;
@@ -180,23 +186,30 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data: order, error } = await supabaseAdmin
     .from('orders')
-    .select('id, product_slug, product_name, brief')
+    .select('id, product_slug, product_name, brief, reference_file_path, generation_count')
     .eq('id', orderId)
     .single();
   if (error || !order) throw new Error('Order not found');
   const brief = (order.brief ?? {}) as Brief;
   const prompt = opts?.promptOverride?.trim() || buildDraftPrompt(order.product_slug, brief, opts?.note);
+  const fullPrompt = prompt + '\nAll client answers (use only these facts): ' + JSON.stringify(brief) + (order.product_slug === 'logo-design' ? '\nCreate four distinct logo concepts in a 2 by 2 layout, each with primary, stacked and icon versions. Transparent background.' : '') + (order.product_slug === 'ui-ux-audit' ? '\nYou have not browsed this website. Clearly label the report as a brief-based assessment, not verified findings. Do not invent screenshots or claim to have tested the site.' : '');
 
+  let bundle:Uint8Array|undefined;
   let bytes: Uint8Array;
   let ext: string;
   let contentType: string;
   if (order.product_slug === 'ui-ux-audit') {
-    const report = await generateAuditText(prompt, apiKey);
+    const report = await generateAuditText(fullPrompt, apiKey);
     bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report);
     ext = 'pdf';
     contentType = 'application/pdf';
   } else {
-    bytes = await generateImageBytes(prompt, apiKey);
+    let reference:Blob|undefined;
+    if(order.reference_file_path){const r=await supabaseAdmin.storage.from('order-deliveries').download(order.reference_file_path);reference=r.data??undefined;}
+    const generated = await generateImageBytes(fullPrompt, apiKey,order.product_slug,brief['size'],reference);
+    const [width,height]=outputSize(order.product_slug,brief['size']);
+    const files=imageFiles(generated,width,height);bytes=files.png;
+    bundle=zipSync({'design.png':files.png,'design.jpg':files.jpg});
     ext = 'png';
     contentType = 'image/png';
   }
@@ -206,6 +219,7 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
     .select('id', { count: 'exact', head: true })
     .eq('order_id', orderId);
   const version = (count ?? 0) + 1;
+  if(version>3)throw new Error('This order has reached its regeneration limit.');
   const fileName = `${order.product_slug}-draft-v${version}.${ext}`;
   const path = `${orderId}/${fileName}`;
 
@@ -214,6 +228,8 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
     .upload(path, bytes, { contentType, upsert: false });
   if (uploadError) throw new Error('Could not save the draft file');
 
+  const bundlePath=bundle?`${orderId}/${order.product_slug}-files-v${version}.zip`:path;
+  if(bundle){const {error}=await supabaseAdmin.storage.from('order-deliveries').upload(bundlePath,bundle,{contentType:'application/zip'});if(error)throw new Error('Could not save download files');}
   const { error: insertError } = await supabaseAdmin
     .from('order_drafts')
     .insert({ order_id: orderId, version, file_path: path, file_name: fileName, prompt, note: opts?.note ?? null });
@@ -224,7 +240,10 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
     .update({
       draft_file_path: path,
       draft_file_name: fileName,
-      draft_prompt: prompt,
+      draft_prompt: fullPrompt,
+      draft_bundle_path:bundlePath,
+      draft_bundle_name:bundlePath.split('/').pop()||fileName,
+      generation_state:'complete', generation_error:null, generation_lease_until:null, generation_count:order.generation_count+1,
       order_status: 'Draft Ready for Admin Review',
     })
     .eq('id', orderId);

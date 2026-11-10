@@ -22,6 +22,8 @@ import { Route as CheckoutSlugRouteImport } from './routes/checkout.$slug'
 import { Route as OrderTokenRouteImport } from './routes/order.$token'
 import { Route as ShopSlugRouteImport } from './routes/shop.$slug'
 import { Route as ApiPublicOrderDownloadRouteImport } from './routes/api/public/order-download'
+import { Route as ApiPublicOrderGenerateRouteImport } from './routes/api/public/order-generate'
+import { Route as ApiPublicOrderReferenceRouteImport } from './routes/api/public/order-reference'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe-webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -88,6 +90,16 @@ const ApiPublicOrderDownloadRoute = ApiPublicOrderDownloadRouteImport.update({
   path: '/api/public/order-download',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOrderGenerateRoute = ApiPublicOrderGenerateRouteImport.update({
+  id: '/api/public/order-generate',
+  path: '/api/public/order-generate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOrderReferenceRoute = ApiPublicOrderReferenceRouteImport.update({
+  id: '/api/public/order-reference',
+  path: '/api/public/order-reference',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   id: '/api/public/stripe-webhook',
   path: '/api/public/stripe-webhook',
@@ -107,6 +119,8 @@ export interface FileRoutesByFullPath {
   '/order/$token': typeof OrderTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/api/public/order-download': typeof ApiPublicOrderDownloadRoute
+  '/api/public/order-generate': typeof ApiPublicOrderGenerateRoute
+  '/api/public/order-reference': typeof ApiPublicOrderReferenceRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -122,6 +136,8 @@ export interface FileRoutesByTo {
   '/order/$token': typeof OrderTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/api/public/order-download': typeof ApiPublicOrderDownloadRoute
+  '/api/public/order-generate': typeof ApiPublicOrderGenerateRoute
+  '/api/public/order-reference': typeof ApiPublicOrderReferenceRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRoutesById {
@@ -139,6 +155,8 @@ export interface FileRoutesById {
   '/order/$token': typeof OrderTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/api/public/order-download': typeof ApiPublicOrderDownloadRoute
+  '/api/public/order-generate': typeof ApiPublicOrderGenerateRoute
+  '/api/public/order-reference': typeof ApiPublicOrderReferenceRoute
   '/api/public/stripe-webhook': typeof ApiPublicStripeWebhookRoute
 }
 export interface FileRouteTypes {
@@ -156,6 +174,8 @@ export interface FileRouteTypes {
     | '/order/$token'
     | '/shop/$slug'
     | '/api/public/order-download'
+    | '/api/public/order-generate'
+    | '/api/public/order-reference'
     | '/api/public/stripe-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -171,6 +191,8 @@ export interface FileRouteTypes {
     | '/order/$token'
     | '/shop/$slug'
     | '/api/public/order-download'
+    | '/api/public/order-generate'
+    | '/api/public/order-reference'
     | '/api/public/stripe-webhook'
   id:
     | '__root__'
@@ -187,6 +209,8 @@ export interface FileRouteTypes {
     | '/order/$token'
     | '/shop/$slug'
     | '/api/public/order-download'
+    | '/api/public/order-generate'
+    | '/api/public/order-reference'
     | '/api/public/stripe-webhook'
   fileRoutesById: FileRoutesById
 }
@@ -202,6 +226,8 @@ export interface RootRouteChildren {
   CheckoutSlugRoute: typeof CheckoutSlugRoute
   OrderTokenRoute: typeof OrderTokenRoute
   ApiPublicOrderDownloadRoute: typeof ApiPublicOrderDownloadRoute
+  ApiPublicOrderGenerateRoute: typeof ApiPublicOrderGenerateRoute
+  ApiPublicOrderReferenceRoute: typeof ApiPublicOrderReferenceRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
 }
 
@@ -298,6 +324,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOrderDownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/order-generate': {
+      id: '/api/public/order-generate'
+      path: '/api/public/order-generate'
+      fullPath: '/api/public/order-generate'
+      preLoaderRoute: typeof ApiPublicOrderGenerateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/order-reference': {
+      id: '/api/public/order-reference'
+      path: '/api/public/order-reference'
+      fullPath: '/api/public/order-reference'
+      preLoaderRoute: typeof ApiPublicOrderReferenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stripe-webhook': {
       id: '/api/public/stripe-webhook'
       path: '/api/public/stripe-webhook'
@@ -341,6 +381,8 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutSlugRoute: CheckoutSlugRoute,
   OrderTokenRoute: OrderTokenRoute,
   ApiPublicOrderDownloadRoute: ApiPublicOrderDownloadRoute,
+  ApiPublicOrderGenerateRoute: ApiPublicOrderGenerateRoute,
+  ApiPublicOrderReferenceRoute: ApiPublicOrderReferenceRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport

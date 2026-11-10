@@ -39,13 +39,16 @@ export const logoBriefSchema = z.object({
   tagline: opt,
   industry: req('Industry'),
   colours: req('Colours you like'),
-  style: z.enum(['modern', 'minimal', 'luxury', 'playful']),
+  style: z.enum(['modern', 'minimal', 'luxury', 'playful', 'bold']),
   usage: req('Where the logo will be used'),
+  logoText: opt,
 });
 
 export const instagramBriefSchema = z.object({
+  businessName: req('Brand / business name'),
   headline: req('Headline / main text'),
   caption: req('Caption / offer'),
+  cta: opt,
   colours: req('Colours'),
   size: z.enum(['square', 'story']),
   dateNeeded: z.string().trim().max(50).optional().default(''),
@@ -54,16 +57,22 @@ export const instagramBriefSchema = z.object({
 export const facebookBriefSchema = z.object({
   businessName: req('Business name'),
   headline: req('Headline text'),
+  subtext: opt,
   colours: req('Colours'),
 });
 
 export const auditBriefSchema = z.object({
   url: z.string().trim().url('Please enter a valid website or app URL').max(300),
-  auditArea: z.enum(['Homepage', 'Checkout', 'Mobile', 'Full site']),
+  appStoreUrl: z.union([z.literal(''), z.string().url()]).optional().default(''),
+  auditArea: req('Audit areas'),
+  specificUrl: z.union([z.literal(''), z.string().url()]).optional().default(''),
+  reason: req('Reason for audit'),
+  userFlow: req('Main user flow'),
+  visitors: req('Visitors / users'),
   mainGoal: req('Main goal'),
   problems: opt,
   targetUsers: z.string().trim().max(300).optional().default(''),
-});
+}).superRefine((v, ctx) => { if(v.auditArea.includes('Specific page') && !v.specificUrl) ctx.addIssue({code:z.ZodIssueCode.custom,path:['specificUrl'],message:'Which page URL is required'}); });
 
 export const briefSchemas = {
   'logo-design': logoBriefSchema,
@@ -80,49 +89,44 @@ export interface BriefField {
   options?: { value: string; label: string }[];
   placeholder?: string;
   textarea?: boolean;
+  type?: 'url' | 'date' | 'colour';
+  choices?: string[];
 }
 
 /** Step 2 project-details fields, rendered per product on the order page. */
 export const briefFields: Record<BriefSlug, BriefField[]> = {
-  'logo-design': [
-    { key: 'businessName', label: 'Business name', required: true },
-    { key: 'tagline', label: 'Tagline (optional)', required: false },
-    { key: 'industry', label: 'Industry', required: true },
-    { key: 'colours', label: 'Colours you like', required: true },
-    { key: 'style', label: 'Style', required: true, options: [
-      { value: 'modern', label: 'Modern' },
-      { value: 'minimal', label: 'Minimal' },
-      { value: 'luxury', label: 'Luxury' },
-      { value: 'playful', label: 'Playful' },
-    ] },
-    { key: 'usage', label: 'Where will the logo be used?', required: true, placeholder: 'Website, social media, packaging…' },
-  ],
-  'instagram-post': [
-    { key: 'headline', label: 'Headline / main text', required: true },
-    { key: 'caption', label: 'Caption / offer', required: true },
-    { key: 'colours', label: 'Colours', required: true },
-    { key: 'size', label: 'Size', required: true, options: [
-      { value: 'square', label: '1080×1080 (post)' },
-      { value: 'story', label: '1080×1920 (story)' },
-    ] },
-    { key: 'dateNeeded', label: 'Date needed (optional)', required: false },
-  ],
-  'facebook-banner': [
-    { key: 'businessName', label: 'Business name', required: true },
-    { key: 'headline', label: 'Headline text', required: true },
-    { key: 'colours', label: 'Colours', required: true },
-  ],
-  'ui-ux-audit': [
-    { key: 'url', label: 'Website or app URL', required: true, placeholder: 'https://' },
-    { key: 'auditArea', label: 'What should we audit?', required: true, options: [
-      { value: 'Homepage', label: 'Homepage' },
-      { value: 'Checkout', label: 'Checkout' },
-      { value: 'Mobile', label: 'Mobile' },
-      { value: 'Full site', label: 'Full site' },
-    ] },
-    { key: 'mainGoal', label: 'Main goal', required: true, placeholder: 'More sales, fewer drop-offs…' },
-    { key: 'problems', label: 'Problems you have noticed (optional)', required: false, textarea: true },
-  ],
+ 'logo-design': [
+ {key:'businessName',label:'Business name',required:true},
+ {key:'tagline',label:'Tagline',required:false},
+ {key:'industry',label:'Industry',required:true,options:['Food','Fashion','Beauty','Tech','Education','Health','Real Estate','Retail','Services','Other'].map(value=>({value,label:value}))},
+ {key:'colours',label:'Colours',required:true,type:'colour'},
+ {key:'style',label:'Style',required:true,options:['modern','minimal','luxury','playful','bold'].map(value=>({value,label:value[0]?.toUpperCase()+value.slice(1)}))},
+ {key:'usage',label:'Where will the logo be used?',required:true,choices:['Website','Instagram/Facebook','Shop sign','Print','Packaging','Other']},
+ {key:'logoText',label:'Text to include in the logo',required:false}],
+ 'instagram-post': [
+ {key:'businessName',label:'Brand / business name',required:true},
+ {key:'headline',label:'Headline / main text',required:true},
+ {key:'caption',label:'Caption / offer',required:true,textarea:true},
+ {key:'colours',label:'Colours',required:true,type:'colour'},
+ {key:'size',label:'Size',required:true,options:[{value:'square',label:'1080×1080 Square'},{value:'story',label:'1080×1920 Story'}]},
+ {key:'dateNeeded',label:'Date needed',required:false,type:'date'},
+ {key:'cta',label:'Call to action text',required:false}],
+ 'facebook-banner': [
+ {key:'businessName',label:'Business name',required:true},
+ {key:'headline',label:'Headline text',required:true},
+ {key:'subtext',label:'Subtext / tagline',required:false},
+ {key:'colours',label:'Colours',required:true,type:'colour'}],
+ 'ui-ux-audit': [
+ {key:'url',label:'Website / App URL',required:true,type:'url',placeholder:'https://'},
+ {key:'appStoreUrl',label:'App store link',required:false,type:'url'},
+ {key:'auditArea',label:'What should be audited?',required:true,choices:['Homepage','Product page','Checkout','Mobile view','Full site','Specific page']},
+ {key:'specificUrl',label:'Which page URL?',required:true,type:'url'},
+ {key:'mainGoal',label:'Main goal',required:true,options:['More sales','More signups','Easier navigation','Faster site','Better look','Other'].map(value=>({value,label:value}))},
+ {key:'reason',label:'Reason for audit',required:true,textarea:true},
+ {key:'userFlow',label:'Main user flow to check',required:true,textarea:true,placeholder:'Visitor lands on homepage, browses products, adds to cart, checks out'},
+ {key:'visitors',label:'Who are your visitors / users?',required:true},
+ {key:'problems',label:'Problems you already noticed',required:false,textarea:true},
+ {key:'targetUsers',label:'Target users / customers',required:false}]
 };
 
 export const submitBriefSchema = tokenSchema.extend({

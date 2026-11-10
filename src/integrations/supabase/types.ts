@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_generation_control: {
+        Row: {
+          id: number
+          paused: boolean
+          reason: string | null
+        }
+        Insert: {
+          id?: number
+          paused?: boolean
+          reason?: string | null
+        }
+        Update: {
+          id?: number
+          paused?: boolean
+          reason?: string | null
+        }
+        Relationships: []
+      }
       order_drafts: {
         Row: {
           created_at: string
@@ -61,23 +79,35 @@ export type Database = {
           admin_note: string | null
           agent_help: boolean
           brief: Json | null
+          client_approved_at: string | null
           client_change_request: string | null
           created_at: string
           customer_email: string
           customer_name: string
           customer_whatsapp: string
           downloaded_at: string | null
+          draft_bundle_name: string | null
+          draft_bundle_path: string | null
           draft_file_name: string | null
           draft_file_path: string | null
           draft_prompt: string | null
           email_key: string | null
           final_file_name: string | null
           final_file_path: string | null
+          followup_sent_at: string | null
+          generation_count: number
+          generation_error: string | null
+          generation_lease_until: string | null
+          generation_state: string
+          google_review_clicked: boolean
+          google_review_clicked_at: string | null
+          google_review_done: boolean
           id: string
           is_free: boolean
           order_status: string
           payment_status: string
           price_pkr: number
+          private_feedback: string | null
           product_name: string
           product_slug: string
           reference_file_path: string | null
@@ -91,23 +121,35 @@ export type Database = {
           admin_note?: string | null
           agent_help?: boolean
           brief?: Json | null
+          client_approved_at?: string | null
           client_change_request?: string | null
           created_at?: string
           customer_email: string
           customer_name: string
           customer_whatsapp: string
           downloaded_at?: string | null
+          draft_bundle_name?: string | null
+          draft_bundle_path?: string | null
           draft_file_name?: string | null
           draft_file_path?: string | null
           draft_prompt?: string | null
           email_key?: string | null
           final_file_name?: string | null
           final_file_path?: string | null
+          followup_sent_at?: string | null
+          generation_count?: number
+          generation_error?: string | null
+          generation_lease_until?: string | null
+          generation_state?: string
+          google_review_clicked?: boolean
+          google_review_clicked_at?: string | null
+          google_review_done?: boolean
           id?: string
           is_free?: boolean
           order_status?: string
           payment_status?: string
           price_pkr: number
+          private_feedback?: string | null
           product_name: string
           product_slug: string
           reference_file_path?: string | null
@@ -121,23 +163,35 @@ export type Database = {
           admin_note?: string | null
           agent_help?: boolean
           brief?: Json | null
+          client_approved_at?: string | null
           client_change_request?: string | null
           created_at?: string
           customer_email?: string
           customer_name?: string
           customer_whatsapp?: string
           downloaded_at?: string | null
+          draft_bundle_name?: string | null
+          draft_bundle_path?: string | null
           draft_file_name?: string | null
           draft_file_path?: string | null
           draft_prompt?: string | null
           email_key?: string | null
           final_file_name?: string | null
           final_file_path?: string | null
+          followup_sent_at?: string | null
+          generation_count?: number
+          generation_error?: string | null
+          generation_lease_until?: string | null
+          generation_state?: string
+          google_review_clicked?: boolean
+          google_review_clicked_at?: string | null
+          google_review_done?: boolean
           id?: string
           is_free?: boolean
           order_status?: string
           payment_status?: string
           price_pkr?: number
+          private_feedback?: string | null
           product_name?: string
           product_slug?: string
           reference_file_path?: string | null
@@ -230,6 +284,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_order_generation: { Args: { _order_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
