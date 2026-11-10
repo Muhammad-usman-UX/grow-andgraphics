@@ -174,7 +174,7 @@ export interface DraftResult {
 }
 
 /** Generates a draft for an order and stores it. Throws on failure; caller decides status handling. */
-export async function runDraftGeneration(orderId: string, opts?: { note?: string; promptOverride?: string }): Promise<DraftResult> {
+export async function runDraftGeneration(orderId: string, opts?: { note?: string; promptOverride?: string | undefined }): Promise<DraftResult> {
   const apiKey = process.env['LOVABLE_API_KEY'];
   if (!apiKey) throw new Error('AI generation is not configured');
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
