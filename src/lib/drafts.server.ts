@@ -192,7 +192,7 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
   if (error || !order) throw new Error('Order not found');
   const brief = (order.brief ?? {}) as Brief;
   const prompt = opts?.promptOverride?.trim() || buildDraftPrompt(order.product_slug, brief, opts?.note);
-  const fullPrompt = prompt + '\nAll client answers (use only these facts): ' + JSON.stringify(brief) + (order.product_slug === 'logo-design' ? '\nCreate four distinct logo concepts in a 2 by 2 layout, each with primary, stacked and icon versions. Transparent background.' : '') + (order.product_slug === 'ui-ux-audit' ? '\nYou have not browsed this website. Clearly label the report as a brief-based assessment, not verified findings. Do not invent screenshots or claim to have tested the site.' : '');
+  const fullPrompt = prompt + (opts?.note ? '\nRequired changes: '+opts.note : '') + '\nAll client answers (use only these facts): ' + JSON.stringify(brief) + (order.product_slug === 'logo-design' ? '\nCreate four distinct logo concepts in a 2 by 2 layout, each with primary, stacked and icon versions. Transparent background.' : '') + (order.product_slug === 'ui-ux-audit' ? '\nYou have not browsed this website. Clearly label the report as a brief-based assessment, not verified findings. Do not invent screenshots or claim to have tested the site.' : '');
 
   let bundle:Uint8Array|undefined;
   let bytes: Uint8Array;
