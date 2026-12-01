@@ -20,6 +20,7 @@ export type Database = {
           paused: boolean
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           paused?: boolean
@@ -43,6 +44,7 @@ export type Database = {
           prompt: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -116,6 +118,7 @@ export type Database = {
           total_pkr: number
           whatsapp_key: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token?: string
           admin_note?: string | null
@@ -133,7 +136,7 @@ export type Database = {
           draft_file_name?: string | null
           draft_file_path?: string | null
           draft_prompt?: string | null
-          email_key?: string | null
+          email_key?: never
           final_file_name?: string | null
           final_file_path?: string | null
           followup_sent_at?: string | null
@@ -156,7 +159,7 @@ export type Database = {
           revision_count?: number
           stripe_session_id?: string | null
           total_pkr: number
-          whatsapp_key?: string | null
+          whatsapp_key?: never
         }
         Update: {
           access_token?: string
@@ -175,7 +178,7 @@ export type Database = {
           draft_file_name?: string | null
           draft_file_path?: string | null
           draft_prompt?: string | null
-          email_key?: string | null
+          email_key?: never
           final_file_name?: string | null
           final_file_path?: string | null
           followup_sent_at?: string | null
@@ -198,7 +201,7 @@ export type Database = {
           revision_count?: number
           stripe_session_id?: string | null
           total_pkr?: number
-          whatsapp_key?: string | null
+          whatsapp_key?: never
         }
         Relationships: []
       }
@@ -214,6 +217,7 @@ export type Database = {
           product_slug: string
           rating: number
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           comment: string
@@ -251,6 +255,7 @@ export type Database = {
           normal_price_pkr: number
           product_slug: string
         }
+        ComputedFields: never
         Insert: {
           normal_price_pkr: number
           product_slug: string
@@ -267,6 +272,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
