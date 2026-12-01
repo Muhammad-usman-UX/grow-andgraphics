@@ -29,6 +29,13 @@
       "when": 1794303507954,
       "tag": "0003_order_generation_approval_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796121385196,
+      "tag": "0004_add_contact_messages",
+      "breakpoints": true
     }
   ]
 }

@@ -143,11 +143,25 @@ export const regenerateSchema = z.object({
   id: z.string().uuid(),
   note: z.string().trim().min(1, 'Please write a short note').max(2000),
   prompt: z.string().trim().max(4000).optional(),
+  draftId: z.string().uuid().optional(),
 });
 
 export const askDetailsSchema = z.object({
   id: z.string().uuid(),
   note: z.string().trim().min(1, 'Please write what you need from the client').max(2000),
+});
+
+export const contactMessageSchema = z.object({
+  name: z.string().trim().min(2, 'Please enter your name').max(100),
+  email: z.string().trim().email('Please enter a valid email').max(255).transform(value => value.toLowerCase()),
+  whatsapp: z.string().trim().max(20).optional().default(''),
+  topic: z.string().trim().max(100).optional().default(''),
+  message: z.string().trim().min(1, 'Please write your message').max(2000),
+});
+
+export const selectDraftSchema = z.object({
+  id: z.string().uuid(),
+  draftId: z.string().uuid(),
 });
 
 /** Clients get at most 2 rounds of changes on a draft. */
