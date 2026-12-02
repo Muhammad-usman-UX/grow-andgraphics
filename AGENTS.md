@@ -15,3 +15,5 @@
 - Product brief schemas and field configuration are shared between validation and the customer form to keep required details consistent.
 - Generation uses token-authorized streaming TanStack routes, a database single-flight lease and durable error state; drafts and ZIP deliverables stay private until admin approval.
 - Generated raster files are resized with pure JavaScript codecs for Worker compatibility; reviews require client approval plus final download rather than draft downloads.
+- Contact submissions are saved server-side before optional email; the admin inbox is role-gated so public visitors cannot read messages.
+- When generated versions exist, admins must explicitly select one before sending or regenerating it so clients never receive an unintended draft.
