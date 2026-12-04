@@ -1,11 +1,12 @@
-# Roadmap — Free launch
+# Grow & Graphics — current request
 
-- [x] Add UI/UX Audit as a free launch service; verify a real guest order and mobile display; all 12 tests pass
-- [x] Pause payments and preserve draft prices
-- [x] Free guest orders and atomic per-product contact limits
-- [x] Implement admin final-file delivery and guest download
-- [x] Implement download-gated reviews, admin moderation, approved testimonials and averages
-- [x] Verify real free claim, duplicate email and WhatsApp rejection, review gate and mobile layout; 11 tests pass
-- [ ] Complete final uploaded brief: product-specific required details and image references, automatic private drafts, admin and client approval, exact-size downloads, two regeneration cap
-- [ ] Delivery-gated internal reviews, Google review prompt and tracking, paused email follow-up
-- [ ] Verify all four products, both Instagram sizes, admin changes, client changes, and published site
+- [ ] Apply the uploaded live-site checklist without redesigning existing pages.
+- [ ] Update USD launch prices and product messaging; preserve normal prices in the database.
+- [ ] Replace the Google review URL, location, footer links, and About team section.
+- [ ] Verify contact submissions persist in the admin inbox and email fallback works.
+- [ ] Update UI/UX Audit details and free-launch refund policy.
+- [ ] Verify order-page private-link warning and calculated ETA; keep existing steps and progress.
+- [ ] Require explicit draft selection in admin; keep payment disabled with a default-off setting.
+- [ ] Correct markup spacing and homepage/work navigation and links.
+- [ ] Remove only the specifically identified test order; preserve all other orders, drafts, and reviews.
+- [ ] Run applicable tests and browser checks; publish only if available and authorized, then check the live site.
