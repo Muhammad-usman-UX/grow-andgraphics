@@ -11,6 +11,7 @@ import jpeg from 'jpeg-js';
 import { zipSync } from 'fflate';
 import { createParser } from 'eventsource-parser';
 import { outputSize } from './order-rules';
+import { buildLogoConceptPrompt, logoConceptNumberFromFileName } from './draft-selection';
 
 const GATEWAY_BASE = 'https://ai.gateway.lovable.dev/v1';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
@@ -28,7 +29,7 @@ export function buildDraftPrompt(slug: string, brief: Brief, note?: string): str
         `Design a professional logo for "${brief['businessName']}"${brief['tagline'] ? ` (tagline: "${brief['tagline']}")` : ''}.`,
         `Industry: ${brief['industry']}. Style: ${brief['style']}. Colours the client likes: ${brief['colours']}.`,
         `The logo will be used: ${brief['usage']}.`,
-        'Clean vector-style logo on a plain white background, centred, no mockup, no watermark, high quality.',
+        'Create a polished, clean vector-style brand mark with no mockup or watermark.',
       ].join(' ');
       break;
     case 'instagram-post':
@@ -180,7 +181,7 @@ export interface DraftResult {
 }
 
 /** Generates a draft for an order and stores it. Throws on failure; caller decides status handling. */
-export async function runDraftGeneration(orderId: string, opts?: { note?: string; promptOverride?: string | undefined }): Promise<DraftResult> {
+export async function runDraftGeneration(orderId: string, opts?: { note?: string; promptOverride?: string | undefined; targetDraftId?: string | undefined }): Promise<DraftResult> {
   const apiKey = process.env['LOVABLE_API_KEY'];
   if (!apiKey) throw new Error('AI generation is not configured');
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
@@ -192,62 +193,127 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
   if (error || !order) throw new Error('Order not found');
   const brief = (order.brief ?? {}) as Brief;
   const prompt = opts?.promptOverride?.trim() || buildDraftPrompt(order.product_slug, brief, opts?.note);
-  const fullPrompt = prompt + (opts?.note ? '\nRequired changes: '+opts.note : '') + '\nAll client answers (use only these facts): ' + JSON.stringify(brief) + (order.product_slug === 'logo-design' ? '\nCreate four distinct logo concepts in a 2 by 2 layout, each with primary, stacked and icon versions. Transparent background.' : '') + (order.product_slug === 'ui-ux-audit' ? '\nYou have not browsed this website. Clearly label the report as a brief-based assessment, not verified findings. Do not invent screenshots or claim to have tested the site.' : '');
+  const fullPrompt = prompt + (opts?.note ? '\nRequired changes: '+opts.note : '') + '\nAll client answers (use only these facts): ' + JSON.stringify(brief) + (order.product_slug === 'ui-ux-audit' ? '\nYou have not browsed this website. Clearly label the report as a brief-based assessment, not verified findings. Do not invent screenshots or claim to have tested the site.' : '');
+  const generationRound = order.generation_count + 1;
+  if (generationRound > 3) throw new Error('This order has reached its regeneration limit.');
 
-  let bundle:Uint8Array|undefined;
-  let bytes: Uint8Array;
-  let ext: string;
-  let contentType: string;
-  if (order.product_slug === 'ui-ux-audit') {
-    const report = await generateAuditText(fullPrompt, apiKey);
-    bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report);
-    ext = 'pdf';
-    contentType = 'application/pdf';
-  } else {
-    let reference:Blob|undefined;
-    if(order.reference_file_path){const r=await supabaseAdmin.storage.from('order-deliveries').download(order.reference_file_path);reference=r.data??undefined;}
-    const generated = await generateImageBytes(fullPrompt, apiKey,order.product_slug,brief['size'],reference);
-    const [width,height]=outputSize(order.product_slug,brief['size']);
-    const files=imageFiles(generated,width,height);bytes=files.png;
-    bundle=zipSync({'design.png':files.png,'design.jpg':files.jpg});
-    ext = 'png';
-    contentType = 'image/png';
+  let targetDraft: { id: string; file_name: string } | null = null;
+  if (opts?.targetDraftId) {
+    const { data: selectedDraft, error: selectedError } = await supabaseAdmin
+      .from('order_drafts')
+      .select('id, file_name')
+      .eq('id', opts.targetDraftId)
+      .eq('order_id', orderId)
+      .maybeSingle();
+    if (selectedError || !selectedDraft) throw new Error('Select one draft first.');
+    targetDraft = selectedDraft;
   }
 
-  const { count } = await supabaseAdmin
-    .from('order_drafts')
-    .select('id', { count: 'exact', head: true })
-    .eq('order_id', orderId);
-  const version = (count ?? 0) + 1;
-  if(version>3)throw new Error('This order has reached its regeneration limit.');
-  const fileName = `${order.product_slug}-draft-v${version}.${ext}`;
-  const path = `${orderId}/${fileName}`;
+  let reference: Blob | undefined;
+  if (order.reference_file_path) {
+    const referenceResult = await supabaseAdmin.storage.from('order-deliveries').download(order.reference_file_path);
+    reference = referenceResult.data ?? undefined;
+  }
 
-  const { error: uploadError } = await supabaseAdmin.storage
-    .from('order-deliveries')
-    .upload(path, bytes, { contentType, upsert: false });
-  if (uploadError) throw new Error('Could not save the draft file');
+  const artifacts: Array<{ path: string; fileName: string; prompt: string; bundlePath: string }> = [];
+  const conceptNumbers = order.product_slug === 'logo-design'
+    ? targetDraft
+      ? [logoConceptNumberFromFileName(targetDraft.file_name) ?? 1]
+      : [1, 2, 3, 4]
+    : [null];
 
-  const bundlePath=bundle?`${orderId}/${order.product_slug}-files-v${version}.zip`:path;
-  if(bundle){const {error}=await supabaseAdmin.storage.from('order-deliveries').upload(bundlePath,bundle,{contentType:'application/zip'});if(error)throw new Error('Could not save download files');}
-  const { error: insertError } = await supabaseAdmin
-    .from('order_drafts')
-    .insert({ order_id: orderId, version, file_path: path, file_name: fileName, prompt, note: opts?.note ?? null });
-  if (insertError) throw new Error('Could not record the draft');
+  for (const conceptNumber of conceptNumbers) {
+    const artifactPrompt = conceptNumber === null ? fullPrompt : buildLogoConceptPrompt(fullPrompt, conceptNumber);
+    let bytes: Uint8Array;
+    let ext: string;
+    let contentType: string;
+    let bundle: Uint8Array | undefined;
 
+    if (order.product_slug === 'ui-ux-audit') {
+      const report = await generateAuditText(artifactPrompt, apiKey);
+      bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report);
+      ext = 'pdf';
+      contentType = 'application/pdf';
+    } else {
+      const generated = await generateImageBytes(artifactPrompt, apiKey, order.product_slug, brief['size'], reference);
+      const [width, height] = outputSize(order.product_slug, brief['size']);
+      const files = imageFiles(generated, width, height);
+      bytes = files.png;
+      bundle = zipSync(conceptNumber === null
+        ? { 'design.png': files.png, 'design.jpg': files.jpg }
+        : { [`concept-${conceptNumber}.png`]: files.png, [`concept-${conceptNumber}.jpg`]: files.jpg });
+      ext = 'png';
+      contentType = 'image/png';
+    }
+
+    const stem = conceptNumber === null
+      ? order.product_slug
+      : `logo-design-concept-${conceptNumber}`;
+    const path = `${orderId}/${stem}-v${generationRound}.${ext}`;
+    const fileName = conceptNumber === null
+      ? `${order.product_slug}-draft-v${generationRound}.${ext}`
+      : `${stem}-v${generationRound}.${ext}`;
+    const bundlePath = bundle
+      ? `${orderId}/${conceptNumber === null ? `${order.product_slug}-files-v${generationRound}.zip` : `${stem}-files-v${generationRound}.zip`}`
+      : path;
+
+    const { error: uploadError } = await supabaseAdmin.storage.from('order-deliveries').upload(path, bytes, {
+      contentType,
+      upsert: true,
+    });
+    if (uploadError) throw new Error('Could not save the draft file');
+    if (bundle) {
+      const { error: bundleError } = await supabaseAdmin.storage.from('order-deliveries').upload(bundlePath, bundle, {
+        contentType: 'application/zip',
+        upsert: true,
+      });
+      if (bundleError) throw new Error('Could not save download files');
+    }
+    artifacts.push({ path, fileName, prompt: artifactPrompt, bundlePath });
+  }
+
+  for (const artifact of artifacts) {
+    if (targetDraft) {
+      const { error: updateDraftError } = await supabaseAdmin
+        .from('order_drafts')
+        .update({ version: generationRound, file_path: artifact.path, file_name: artifact.fileName, prompt: artifact.prompt, note: opts?.note ?? null })
+        .eq('id', targetDraft.id)
+        .eq('order_id', orderId);
+      if (updateDraftError) throw new Error('Could not record the draft');
+      continue;
+    }
+
+    const { data: existingDraft } = await supabaseAdmin
+      .from('order_drafts')
+      .select('id')
+      .eq('order_id', orderId)
+      .eq('version', generationRound)
+      .eq('file_name', artifact.fileName)
+      .maybeSingle();
+    const draftResult = existingDraft
+      ? await supabaseAdmin.from('order_drafts').update({ file_path: artifact.path, prompt: artifact.prompt, note: opts?.note ?? null }).eq('id', existingDraft.id)
+      : await supabaseAdmin.from('order_drafts').insert({ order_id: orderId, version: generationRound, file_path: artifact.path, file_name: artifact.fileName, prompt: artifact.prompt, note: opts?.note ?? null });
+    if (draftResult.error) throw new Error('Could not record the draft');
+  }
+
+  const firstArtifact = artifacts[0];
+  if (!firstArtifact) throw new Error('No draft was generated.');
   const { error: updateError } = await supabaseAdmin
     .from('orders')
     .update({
-      draft_file_path: path,
-      draft_file_name: fileName,
+      draft_file_path: firstArtifact.path,
+      draft_file_name: firstArtifact.fileName,
       draft_prompt: fullPrompt,
-      draft_bundle_path:bundlePath,
-      draft_bundle_name:bundlePath.split('/').pop()||fileName,
-      generation_state:'complete', generation_error:null, generation_lease_until:null, generation_count:order.generation_count+1,
+      draft_bundle_path: firstArtifact.bundlePath,
+      draft_bundle_name: firstArtifact.bundlePath.split('/').pop() || firstArtifact.fileName,
+      generation_state: 'complete',
+      generation_error: null,
+      generation_lease_until: null,
+      generation_count: generationRound,
       order_status: 'Draft Ready for Admin Review',
     })
     .eq('id', orderId);
   if (updateError) throw new Error('Could not update the order');
 
-  return { path, fileName, prompt, version };
+  return { path: firstArtifact.path, fileName: firstArtifact.fileName, prompt: firstArtifact.prompt, version: generationRound };
 }

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { draftIsVisible, reviewIsAllowed } from './order-rules';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { getProduct } from '@/lib/products';
-import { requireSelectedDraft, type DraftChoice } from './draft-selection';
+import { assertSelectedDraft, type DraftChoice } from './draft-selection';
 import {
   freeOrderSchema,
   tokenSchema,
@@ -171,6 +171,9 @@ export const attachDelivery = createServerFn({ method: 'POST' }).middleware([req
   if (fileError || !files?.some(f => `${data.id}/${f.name}` === data.path)) throw new Error('Upload the final file first.');
   const { error } = await context.supabase.from('orders').update({ final_file_path: data.path, final_file_name: data.name, downloaded_at: null, order_status: 'First Draft Ready for Client Review', draft_file_path:data.path, draft_file_name:data.name, draft_bundle_path:data.path, draft_bundle_name:data.name }).eq('id', data.id);
   if (error) throw new Error('Could not attach the final file.');
+  const { data: latestDraft } = await context.supabase.from('order_drafts').select('version').eq('order_id', data.id).order('version', { ascending: false }).limit(1).maybeSingle();
+  const { error: draftInsertError } = await context.supabase.from('order_drafts').insert({ order_id: data.id, version: (latestDraft?.version ?? 0) + 1, file_path: data.path, file_name: data.name, prompt: 'Manual backup upload' });
+  if (draftInsertError) throw new Error('The file was uploaded, but could not be added as a selectable draft.');
   return { ok: true };
 });
 
@@ -197,7 +200,7 @@ export const getDraftFileUrl = createServerFn({ method: 'GET' }).middleware([req
 
 export const listOrderDrafts = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(v => z.object({ id: z.string().uuid() }).parse(v)).handler(async ({ data, context }) => {
   await requireAdmin(context);
-  const { data: rows, error } = await context.supabase.from('order_drafts').select('id, version, file_name').eq('order_id', data.id).order('version', { ascending: true });
+  const { data: rows, error } = await context.supabase.from('order_drafts').select('id, version, file_name').eq('order_id', data.id).order('version', { ascending: true }).order('file_name', { ascending: true });
   if (error) throw new Error('Could not load draft versions.');
   return (rows ?? []).map(row => ({ id: row.id, version: row.version, fileName: row.file_name }));
 });
@@ -220,20 +223,25 @@ export const approveAndSendDraft = createServerFn({ method: 'POST' }).middleware
   const { data: draftRows, error: draftError } = await context.supabase.from('order_drafts').select('id, version, file_name, file_path').eq('order_id', data.id).order('version', { ascending: true });
   if (draftError) throw new Error('Could not load draft versions.');
   const drafts: DraftChoice[] = (draftRows ?? []).map(row => ({ id: row.id, version: row.version, fileName: row.file_name }));
-  let draftPath = order.draft_file_path;
-  let draftName = order.draft_file_name;
-  let bundlePath = order.draft_bundle_path;
-  let bundleName = order.draft_bundle_name;
-  if (drafts.length > 0) {
-    const selected = requireSelectedDraft(drafts, data.draftId ?? null);
-    if (!selected) throw new Error('Select one draft first.');
-    const selectedRow = draftRows?.find(row => row.id === selected.id);
-    if (!selectedRow) throw new Error('That draft could not be found.');
-    draftPath = selectedRow.file_path;
-    draftName = selectedRow.file_name;
-    bundlePath = draftPath.endsWith('.pdf') ? draftPath : `${order.id}/${order.product_slug}-files-v${selected.version}.zip`;
-    bundleName = bundlePath.split('/').pop() || draftName;
+  const selected = assertSelectedDraft(drafts, data.draftId ?? null);
+  const selectedRow = draftRows?.find(row => row.id === selected.id);
+  if (!selectedRow) throw new Error('That draft could not be found.');
+  const draftPath = selectedRow.file_path;
+  const draftName = selectedRow.file_name;
+  let bundlePath = draftPath;
+  if (order.product_slug === 'logo-design') {
+    const conceptNumber = /logo-design-concept-(\d+)-v(\d+)\.png$/.exec(draftPath);
+    if (conceptNumber?.[1] && conceptNumber[2]) {
+      bundlePath = `${order.id}/logo-design-concept-${conceptNumber[1]}-files-v${conceptNumber[2]}.zip`;
+    } else if (draftPath === order.draft_file_path) {
+      bundlePath = order.draft_bundle_path || draftPath;
+    }
+  } else if (draftPath === order.draft_file_path) {
+    bundlePath = order.draft_bundle_path || draftPath;
+  } else if (!draftPath.endsWith('.pdf')) {
+    bundlePath = `${order.id}/${order.product_slug}-files-v${selected.version}.zip`;
   }
+  const bundleName = bundlePath.split('/').pop() || draftName;
   const { error } = await context.supabase.from('orders').update({ draft_file_path: draftPath, draft_file_name: draftName, draft_bundle_path: bundlePath, draft_bundle_name: bundleName, order_status: 'First Draft Ready for Client Review' }).eq('id', order.id);
   if (error) throw new Error('Could not approve the draft.');
   const { draftReadyEmail } = await import('./email.server');
@@ -244,17 +252,14 @@ export const approveAndSendDraft = createServerFn({ method: 'POST' }).middleware
 /** NEEDS WORK / IMPROVE IT — regenerates the draft with a note and/or edited prompt. */
 export const regenerateDraft = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(v => regenerateSchema.parse(v)).handler(async ({ data, context }) => {
   await requireAdmin(context);
-  const { count } = await context.supabase.from('order_drafts').select('id', { count: 'exact', head: true }).eq('order_id', data.id);
-  if ((count ?? 0) >= MAX_DRAFT_VERSIONS) throw new Error('This order has reached its regeneration limit.');
+  const { data: order, error: orderError } = await context.supabase.from('orders').select('generation_count').eq('id', data.id).maybeSingle();
+  if (orderError || !order) throw new Error('Order not found.');
+  if (order.generation_count >= MAX_DRAFT_VERSIONS) throw new Error('This order has reached its regeneration limit.');
   const { data: draftRows, error: draftError } = await context.supabase.from('order_drafts').select('id, version, file_name, prompt').eq('order_id', data.id).order('version', { ascending: true });
   if (draftError) throw new Error('Could not load draft versions.');
   const drafts: DraftChoice[] = (draftRows ?? []).map(row => ({ id: row.id, version: row.version, fileName: row.file_name }));
-  let selectedPrompt: string | null = null;
-  if (drafts.length > 0) {
-    const selected = requireSelectedDraft(drafts, data.draftId ?? null);
-    if (!selected) throw new Error('Select one draft first.');
-    selectedPrompt = draftRows?.find(row => row.id === selected.id)?.prompt ?? null;
-  }
+  const selected = assertSelectedDraft(drafts, data.draftId ?? null);
+  const selectedPrompt = draftRows?.find(row => row.id === selected.id)?.prompt ?? null;
   const { error } = await context.supabase.from('orders').update({ admin_note: data.note, draft_prompt: data.prompt?.trim() || selectedPrompt, order_status: 'Needs Work', generation_state: 'idle', generation_lease_until: null }).eq('id', data.id);
   if(error)throw new Error('Could not save regeneration request.');
   const { data: order } = await context.supabase.from('orders').select('customer_name, customer_email, product_name, access_token').eq('id', data.id).maybeSingle();

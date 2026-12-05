@@ -1,5 +1,5 @@
-export async function generateOrder(token:string){
- const res=await fetch('/api/public/order-generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+export async function generateOrder(token:string,draftId?:string){
+ const res=await fetch('/api/public/order-generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,...(draftId?{draftId}:{})})});
  if(!res.ok){const result=await res.json();throw new Error(result.message||'Could not start generation.');}
  if(!res.body)throw new Error('Generation response was empty.');
  const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();let buffer='';let error='';let complete=false;
