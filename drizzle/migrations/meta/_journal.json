@@ -36,6 +36,13 @@
       "when": 1796121385196,
       "tag": "0004_add_contact_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796464529981,
+      "tag": "0005_restrict_service_price_read_access",
+      "breakpoints": true
     }
   ]
 }
