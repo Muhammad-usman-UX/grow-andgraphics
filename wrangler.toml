@@ -1,0 +1,43 @@
+# Cloudflare Workers deployment for Grow & Graphics.
+#
+# This app is a full-stack TanStack Start + Nitro app. Its build already
+# targets Cloudflare Workers (Nitro preset "cloudflare-module"), so the
+# correct Cloudflare home for it is a Worker with Static Assets, NOT a
+# Cloudflare Pages project. Pages on its own can only serve the static
+# files in .output/public; it has no server entry to run the SSR pages,
+# server functions, order API routes, or the Paddle webhook, so the shop
+# would break. A Worker runs the server entry (.output/server/index.mjs)
+# and serves the static assets from the same deployment.
+#
+# Deploy path (after the repo is on GitHub and connected in Cloudflare):
+#   Workers Builds (Git integration) with build command "bun run build"
+#   and deploy command "npx wrangler deploy". Every push to main then
+#   builds and deploys automatically, with no Lovable credits involved.
+#   Manual deploy from a terminal: "bun run deploy".
+#
+# Env vars are NOT in this file. VITE_* values are baked in at build time
+# and must be set as build variables in Cloudflare; server secrets must be
+# set as Worker variables/secrets in the Cloudflare dashboard.
+# See CLOUDFLARE_DEPLOY.md for the full list. Never put a real secret here.
+
+name = "muhammad-usman-ux-grow-andgraphics"
+compatibility_date = "2026-12-07"
+compatibility_flags = ["nodejs_compat"]
+
+# Prebuilt Nitro server entry. Created by "bun run build"; it does not
+# exist before the first build, which is expected. Workers Builds runs the
+# build command before the deploy command, so it is present at deploy time.
+main = ".output/server/index.mjs"
+
+# Do not bundle: the server entry is prebuilt with relative chunk imports
+# (same as the generated .output/server/wrangler.json). Keep this in sync
+# with that generated file if the build output layout changes.
+no_bundle = true
+
+[[rules]]
+type = "ESModule"
+globs = ["**/*.mjs", "**/*.js"]
+
+[assets]
+directory = "./.output/public"
+binding = "ASSETS"

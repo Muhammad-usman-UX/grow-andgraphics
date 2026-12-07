@@ -1,0 +1,19 @@
+# Local wrangler dev variables ONLY. Copy this file to `.dev.vars` and fill
+# in real values for local testing. `.dev.vars` is gitignored: never commit
+# it, never paste its contents in chat, and never put real secrets in this
+# example file. Values here are placeholders, not real keys.
+#
+# Public/client values (also needed at build time as Workers build variables):
+#   VITE_SUPABASE_URL=
+#   VITE_SUPABASE_PUBLISHABLE_KEY=
+#   VITE_PADDLE_CLIENT_TOKEN=
+#
+# Server-only values (Worker variables/secrets in the Cloudflare dashboard):
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+PADDLE_WEBHOOK_SECRET=
+RESEND_API_KEY=
+RESEND_FROM=
+LOVABLE_API_KEY=
+LOVABLE_CRON_SECRET=
