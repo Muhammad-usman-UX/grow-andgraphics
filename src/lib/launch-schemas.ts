@@ -34,11 +34,60 @@ export const orderStatusSchema = z.object({ id: z.string().uuid(), orderStatus: 
 const req = (label: string) => z.string().trim().min(1, `${label} is required`).max(500);
 const opt = z.string().trim().max(1000).optional().default('');
 
+/** Colour palette offered in every product brief that asks for colours. */
+export const COLOUR_OPTIONS = [
+  { name: 'Navy', hex: '#0f2a43' },
+  { name: 'Teal', hex: '#0e7c7b' },
+  { name: 'Mint', hex: '#2ec4b6' },
+  { name: 'Blue', hex: '#001dfa' },
+  { name: 'Gold', hex: '#f2b705' },
+  { name: 'Orange', hex: '#f4842c' },
+  { name: 'Red', hex: '#c0392b' },
+  { name: 'Pink', hex: '#e75480' },
+  { name: 'Purple', hex: '#6c4fd8' },
+  { name: 'Green', hex: '#2e7d32' },
+  { name: 'Black', hex: '#111111' },
+  { name: 'White', hex: '#ffffff' },
+] as const;
+export const MAX_COLOURS = 5;
+
+/** Split a stored colours value ("#001dfa, #f2b705") into its colours. */
+export function parseColours(value: string | string[] | undefined | null): string[] {
+  const raw = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const colour = item.trim();
+    if (colour && !seen.has(colour.toLowerCase())) {
+      seen.add(colour.toLowerCase());
+      out.push(colour);
+    }
+  }
+  return out;
+}
+
+export function isValidColour(value: string): boolean {
+  return /^#[0-9a-fA-F]{3}$/.test(value) || /^#[0-9a-fA-F]{6}$/.test(value) || COLOUR_OPTIONS.some((c) => c.name.toLowerCase() === value.toLowerCase());
+}
+
+/**
+ * Colours, stored as one comma-separated string in the brief (so existing
+ * orders and the string-valued brief record keep working) but validated as
+ * a multi-select: at least 1 colour, up to MAX_COLOURS, each a valid hex
+ * code or a named palette colour. Accepts a string or an array on input.
+ */
+export const coloursSchema = z
+  .union([z.string(), z.array(z.string())])
+  .transform((v) => parseColours(v).join(', '))
+  .refine((v) => parseColours(v).length >= 1, 'Choose at least one colour')
+  .refine((v) => parseColours(v).length <= MAX_COLOURS, `Choose up to ${MAX_COLOURS} colours`)
+  .refine((v) => parseColours(v).every(isValidColour), 'Each colour must be a hex code like #001dfa, or a named colour from the palette');
+
 export const logoBriefSchema = z.object({
   businessName: req('Business name'),
   tagline: opt,
   industry: req('Industry'),
-  colours: req('Colours you like'),
+  colours: coloursSchema,
   style: z.enum(['modern', 'minimal', 'luxury', 'playful', 'bold']),
   usage: req('Where the logo will be used'),
   logoText: opt,
@@ -49,7 +98,7 @@ export const instagramBriefSchema = z.object({
   headline: req('Headline / main text'),
   caption: req('Caption / offer'),
   cta: opt,
-  colours: req('Colours'),
+  colours: coloursSchema,
   size: z.enum(['square', 'story']),
   dateNeeded: z.string().trim().max(50).optional().default(''),
 });
@@ -58,7 +107,7 @@ export const facebookBriefSchema = z.object({
   businessName: req('Business name'),
   headline: req('Headline text'),
   subtext: opt,
-  colours: req('Colours'),
+  colours: coloursSchema,
 });
 
 export const auditBriefSchema = z.object({
@@ -99,7 +148,7 @@ export const briefFields: Record<BriefSlug, BriefField[]> = {
  {key:'businessName',label:'Business name',required:true},
  {key:'tagline',label:'Tagline',required:false},
  {key:'industry',label:'Industry',required:true,options:['Food','Fashion','Beauty','Tech','Education','Health','Real Estate','Retail','Services','Other'].map(value=>({value,label:value}))},
- {key:'colours',label:'Colours',required:true,type:'colour'},
+ {key:'colours',label:'Colours — choose up to 5',required:true,type:'colour'},
  {key:'style',label:'Style',required:true,options:['modern','minimal','luxury','playful','bold'].map(value=>({value,label:value[0]?.toUpperCase()+value.slice(1)}))},
  {key:'usage',label:'Where will the logo be used?',required:true,choices:['Website','Instagram/Facebook','Shop sign','Print','Packaging','Other']},
  {key:'logoText',label:'Text to include in the logo',required:false}],
@@ -107,7 +156,7 @@ export const briefFields: Record<BriefSlug, BriefField[]> = {
  {key:'businessName',label:'Brand / business name',required:true},
  {key:'headline',label:'Headline / main text',required:true},
  {key:'caption',label:'Caption / offer',required:true,textarea:true},
- {key:'colours',label:'Colours',required:true,type:'colour'},
+ {key:'colours',label:'Colours — choose up to 5',required:true,type:'colour'},
  {key:'size',label:'Size',required:true,options:[{value:'square',label:'1080×1080 Square'},{value:'story',label:'1080×1920 Story'}]},
  {key:'dateNeeded',label:'Date needed',required:false,type:'date'},
  {key:'cta',label:'Call to action text',required:false}],
@@ -115,7 +164,7 @@ export const briefFields: Record<BriefSlug, BriefField[]> = {
  {key:'businessName',label:'Business name',required:true},
  {key:'headline',label:'Headline text',required:true},
  {key:'subtext',label:'Subtext / tagline',required:false},
- {key:'colours',label:'Colours',required:true,type:'colour'}],
+ {key:'colours',label:'Colours — choose up to 5',required:true,type:'colour'}],
  'ui-ux-audit': [
  {key:'url',label:'Website / App URL',required:true,type:'url',placeholder:'https://'},
  {key:'appStoreUrl',label:'App store link',required:false,type:'url'},

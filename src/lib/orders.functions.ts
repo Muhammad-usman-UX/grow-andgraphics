@@ -228,18 +228,15 @@ export const approveAndSendDraft = createServerFn({ method: 'POST' }).middleware
   if (!selectedRow) throw new Error('That draft could not be found.');
   const draftPath = selectedRow.file_path;
   const draftName = selectedRow.file_name;
+  // The download bundle sits next to the draft file: <stem>-files-v<round>.zip
+  // for images, and the PDF itself for audits. Derive it from the draft path
+  // so it works for every product and every concept, not just logos.
   let bundlePath = draftPath;
-  if (order.product_slug === 'logo-design') {
-    const conceptNumber = /logo-design-concept-(\d+)-v(\d+)\.png$/.exec(draftPath);
-    if (conceptNumber?.[1] && conceptNumber[2]) {
-      bundlePath = `${order.id}/logo-design-concept-${conceptNumber[1]}-files-v${conceptNumber[2]}.zip`;
-    } else if (draftPath === order.draft_file_path) {
-      bundlePath = order.draft_bundle_path || draftPath;
-    }
-  } else if (draftPath === order.draft_file_path) {
-    bundlePath = order.draft_bundle_path || draftPath;
-  } else if (!draftPath.endsWith('.pdf')) {
-    bundlePath = `${order.id}/${order.product_slug}-files-v${selected.version}.zip`;
+  if (draftPath.endsWith('.pdf')) {
+    bundlePath = draftPath;
+  } else {
+    const bundleMatch = /^(.*)-v(\d+)\.(png|jpg|jpeg)$/.exec(draftPath);
+    bundlePath = bundleMatch?.[1] && bundleMatch[2] ? `${bundleMatch[1]}-files-v${bundleMatch[2]}.zip` : order.draft_bundle_path || draftPath;
   }
   const bundleName = bundlePath.split('/').pop() || draftName;
   const { error } = await context.supabase.from('orders').update({ draft_file_path: draftPath, draft_file_name: draftName, draft_bundle_path: bundlePath, draft_bundle_name: bundleName, order_status: 'First Draft Ready for Client Review' }).eq('id', order.id);
@@ -262,10 +259,10 @@ export const regenerateDraft = createServerFn({ method: 'POST' }).middleware([re
   const selectedPrompt = draftRows?.find(row => row.id === selected.id)?.prompt ?? null;
   const { error } = await context.supabase.from('orders').update({ admin_note: data.note, draft_prompt: data.prompt?.trim() || selectedPrompt, order_status: 'Needs Work', generation_state: 'idle', generation_lease_until: null }).eq('id', data.id);
   if(error)throw new Error('Could not save regeneration request.');
-  const { data: order } = await context.supabase.from('orders').select('customer_name, customer_email, product_name, access_token').eq('id', data.id).maybeSingle();
-  if (order) {
+  const { data: orderForEmail } = await context.supabase.from('orders').select('customer_name, customer_email, product_name, access_token').eq('id', data.id).maybeSingle();
+  if (orderForEmail) {
     const { revisionRequestedEmail } = await import('./email.server');
-    await trySendEmail({ to: order.customer_email, ...revisionRequestedEmail({ name: order.customer_name, productName: order.product_name, token: order.access_token }) });
+    await trySendEmail({ to: orderForEmail.customer_email, ...revisionRequestedEmail({ name: orderForEmail.customer_name, productName: orderForEmail.product_name, token: orderForEmail.access_token }) });
   }
   return {ok:true};
 });

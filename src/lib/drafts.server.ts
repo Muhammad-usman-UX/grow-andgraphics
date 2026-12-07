@@ -11,7 +11,7 @@ import jpeg from 'jpeg-js';
 import { zipSync } from 'fflate';
 import { createParser } from 'eventsource-parser';
 import { outputSize } from './order-rules';
-import { buildLogoConceptPrompt, logoConceptNumberFromFileName } from './draft-selection';
+import { buildConceptPrompt, conceptNumberFromFileName, AUDIT_CONCEPT_DIRECTIONS } from './draft-selection';
 
 const GATEWAY_BASE = 'https://ai.gateway.lovable.dev/v1';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
@@ -125,7 +125,7 @@ async function generateAuditText(prompt: string, apiKey: string): Promise<string
   return text;
 }
 
-async function buildAuditPdf(productName: string, url: string, report: string): Promise<Uint8Array> {
+async function buildAuditPdf(productName: string, url: string, report: string, draftLabel = ''): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -167,7 +167,7 @@ async function buildAuditPdf(productName: string, url: string, report: string): 
   };
 
   writeLine('Grow & Graphics', 20, bold, navy, 10);
-  writeLine(`${productName} — first draft report`, 13, bold, ink, 4);
+  writeLine(`${productName} — first draft report${draftLabel ? ` — ${draftLabel}` : ''}`, 13, bold, ink, 4);
   writeLine(`Prepared for: ${url}`, 10, font, ink, 18);
   writeWrapped(report, 10.5, font);
   return doc.save();
@@ -216,14 +216,14 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
   }
 
   const artifacts: Array<{ path: string; fileName: string; prompt: string; bundlePath: string }> = [];
-  const conceptNumbers = order.product_slug === 'logo-design'
-    ? targetDraft
-      ? [logoConceptNumberFromFileName(targetDraft.file_name) ?? 1]
-      : [1, 2, 3, 4]
-    : [null];
+  // Every product generates 4 separate drafts, so admin can select exactly one.
+  // Regenerating a selected draft regenerates only that draft, not all four.
+  const conceptNumbers = targetDraft
+    ? [conceptNumberFromFileName(targetDraft.file_name) ?? 1]
+    : [1, 2, 3, 4];
 
   for (const conceptNumber of conceptNumbers) {
-    const artifactPrompt = conceptNumber === null ? fullPrompt : buildLogoConceptPrompt(fullPrompt, conceptNumber);
+    const artifactPrompt = buildConceptPrompt(fullPrompt, order.product_slug, conceptNumber);
     let bytes: Uint8Array;
     let ext: string;
     let contentType: string;
@@ -231,7 +231,7 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
 
     if (order.product_slug === 'ui-ux-audit') {
       const report = await generateAuditText(artifactPrompt, apiKey);
-      bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report);
+      bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report, `Draft ${conceptNumber} — ${AUDIT_CONCEPT_DIRECTIONS[conceptNumber - 1]}`);
       ext = 'pdf';
       contentType = 'application/pdf';
     } else {
@@ -239,23 +239,17 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
       const [width, height] = outputSize(order.product_slug, brief['size']);
       const files = imageFiles(generated, width, height);
       bytes = files.png;
-      bundle = zipSync(conceptNumber === null
-        ? { 'design.png': files.png, 'design.jpg': files.jpg }
-        : { [`concept-${conceptNumber}.png`]: files.png, [`concept-${conceptNumber}.jpg`]: files.jpg });
+      bundle = zipSync({ [`concept-${conceptNumber}.png`]: files.png, [`concept-${conceptNumber}.jpg`]: files.jpg });
       ext = 'png';
       contentType = 'image/png';
     }
 
-    const stem = conceptNumber === null
-      ? order.product_slug
-      : `logo-design-concept-${conceptNumber}`;
+    const stem = order.product_slug === 'ui-ux-audit'
+      ? `ui-ux-audit-draft-${conceptNumber}`
+      : `${order.product_slug}-concept-${conceptNumber}`;
     const path = `${orderId}/${stem}-v${generationRound}.${ext}`;
-    const fileName = conceptNumber === null
-      ? `${order.product_slug}-draft-v${generationRound}.${ext}`
-      : `${stem}-v${generationRound}.${ext}`;
-    const bundlePath = bundle
-      ? `${orderId}/${conceptNumber === null ? `${order.product_slug}-files-v${generationRound}.zip` : `${stem}-files-v${generationRound}.zip`}`
-      : path;
+    const fileName = `${stem}-v${generationRound}.${ext}`;
+    const bundlePath = bundle ? `${orderId}/${stem}-files-v${generationRound}.zip` : path;
 
     const { error: uploadError } = await supabaseAdmin.storage.from('order-deliveries').upload(path, bytes, {
       contentType,

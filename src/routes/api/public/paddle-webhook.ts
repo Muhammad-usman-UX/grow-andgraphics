@@ -1,0 +1,42 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { verifyPaddleWebhook } from '@/lib/paddle-webhook';
+
+/**
+ * Paddle webhook endpoint.
+ *
+ * Give this URL to Paddle (Developer Tools > Notifications > New destination):
+ * https://grow-andgraphics.lovable.app/api/public/paddle-webhook
+ * Subscribe to transaction.completed, subscription.created,
+ * subscription.updated and subscription.cancelled.
+ *
+ * The webhook secret goes in the server env as PADDLE_WEBHOOK_SECRET
+ * (Lovable Secrets). While no secret is set, events are logged and
+ * accepted in Sandbox test mode only, and nothing is granted from them.
+ * A browser checkout event must never mark an order Paid: only a
+ * verified server webhook may do that, and this endpoint does not
+ * grant anything yet, it only logs and acknowledges the event.
+ */
+export const Route = createFileRoute('/api/public/paddle-webhook')({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const rawBody = await request.text();
+        let event: { event_type?: string; event_id?: string; data?: unknown } = {};
+        try {
+          event = JSON.parse(rawBody) as typeof event;
+        } catch {
+          return Response.json({ message: 'Invalid JSON body.' }, { status: 400 });
+        }
+        const secret = process.env['PADDLE_WEBHOOK_SECRET'];
+        if (secret) {
+          const valid = await verifyPaddleWebhook(rawBody, request.headers.get('Paddle-Signature'), secret);
+          if (!valid) return Response.json({ message: 'Invalid Paddle signature.' }, { status: 401 });
+        } else {
+          console.warn('[paddle-webhook] No PADDLE_WEBHOOK_SECRET set; accepting event in Sandbox test mode only, no access granted.', { eventType: event.event_type, eventId: event.event_id });
+        }
+        console.log('[paddle-webhook] Received Paddle event.', { eventType: event.event_type, eventId: event.event_id, verified: Boolean(secret) });
+        return Response.json({ received: true, eventType: event.event_type ?? null });
+      },
+    },
+  },
+});

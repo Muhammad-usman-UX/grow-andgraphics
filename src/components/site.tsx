@@ -9,6 +9,8 @@ const nav = [
   { to: "/about", label: "About" },
   { to: "/services", label: "Services" },
   { to: "/shop", label: "Shop" },
+  { to: "/pricing", label: "Pricing" },
+  { to: "/blog", label: "Blog" },
   { to: "/contact", label: "Contact" },
 ] as const;
 
