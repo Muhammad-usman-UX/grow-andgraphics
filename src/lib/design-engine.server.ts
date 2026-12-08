@@ -51,9 +51,9 @@ export function parseBriefColours(brief: Brief): string[] {
 /** Typography by brand style: luxury serif, minimal light, bold heavy. */
 function fontFor(brief: Brief): { family: string; headlineWeight: number } {
   switch ((brief['style'] ?? '').toLowerCase()) {
-    case 'luxury': return { family: 'Georgia, "Times New Roman", serif', headlineWeight: 700 };
+    case 'luxury': return { family: 'Georgia, Times New Roman, serif', headlineWeight: 700 };
     case 'minimal': return { family: 'Arial, Helvetica, sans-serif', headlineWeight: 600 };
-    case 'playful': return { family: '"Comic Sans MS", "Chalkboard SE", Arial, sans-serif', headlineWeight: 800 };
+    case 'playful': return { family: 'Comic Sans MS, Chalkboard SE, Arial, sans-serif', headlineWeight: 800 };
     case 'bold': return { family: 'Arial Black, Arial, Helvetica, sans-serif', headlineWeight: 900 };
     default: return { family: 'Arial, Helvetica, sans-serif', headlineWeight: 800 };
   }
@@ -72,7 +72,7 @@ function wrap(text: string, maxChars: number, maxLines: number): string[] {
 }
 
 function textBlock(lines: string[], x: number, y: number, size: number, fill: string, weight = 800, anchor = 'start', spacing = 1.12, letterSpacing = 0, family = 'Arial, Helvetica, sans-serif'): string {
-  return lines.map((l, i) => `<text x="${x}" y="${y + i * size * spacing}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${letterSpacing}">${esc(l)}</text>`).join('');
+  return lines.map((l, i) => `<text x="${x}" y="${y + i * size * spacing}" font-family="${esc(family)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${letterSpacing}">${esc(l)}</text>`).join('');
 }
 
 async function aiBackground(ai: { run: (m: string, i: Record<string, unknown>) => Promise<unknown> } | undefined, colours: string[], concept: number, note: string): Promise<string> {
