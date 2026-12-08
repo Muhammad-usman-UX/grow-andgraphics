@@ -20,7 +20,7 @@
 # set as Worker variables/secrets in the Cloudflare dashboard.
 # See CLOUDFLARE_DEPLOY.md for the full list. Never put a real secret here.
 
-name = "muhammad-usman-ux-grow-andgraphics"
+name = "growandgraphics"
 compatibility_date = "2026-12-07"
 compatibility_flags = ["nodejs_compat"]
 
