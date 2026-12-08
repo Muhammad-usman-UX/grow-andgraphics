@@ -278,7 +278,7 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
     } else {
       const generated = apiKey
         ? await generateImageBytes(artifactPrompt, apiKey, order.product_slug, brief['size'], reference)
-        : await generateImageBytesWorkersAI(workersAI!, artifactPrompt);
+        : new Uint8Array();
       if (apiKey) {
         const [width, height] = outputSize(order.product_slug, brief['size']);
         const files = imageFiles(generated, width, height);
@@ -287,12 +287,14 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
         ext = 'png';
         contentType = 'image/png';
       } else {
-        // Workers AI returns JPEG. Store it directly, no heavy PNG
-        // conversion in the Worker, which made generation very slow.
-        bytes = generated;
-        bundle = zipSync({ [`concept-${conceptNumber}.jpg`]: generated });
-        ext = 'jpg';
-        contentType = 'image/jpeg';
+        // Workers AI image models garble text, so the design engine
+        // uses AI only for the background and typesets exact text as
+        // vector SVG with standard layout and colour rules.
+        const { buildDesignSvg } = await import('./design-engine.server');
+        bytes = await buildDesignSvg(workersAI, order.product_slug, brief, conceptNumber, opts?.note ?? '');
+        bundle = zipSync({ [`concept-${conceptNumber}.svg`]: bytes });
+        ext = 'svg';
+        contentType = 'image/svg+xml';
       }
     }
 
