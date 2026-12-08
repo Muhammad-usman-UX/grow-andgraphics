@@ -20,6 +20,8 @@ export interface Product {
   format: string;
   /** Set only on buyable services, in PKR. */
   pricePkr?: number;
+  /** Normal price in USD, crossed out while free launch is on. */
+  priceUsd?: number;
   /** Launch services can be free even before a normal price is set. */
   freeLaunch?: boolean;
   /** Human-readable delivery time, e.g. "3 days". */
@@ -35,15 +37,21 @@ export const AGENT_HELP_PRICE_PKR = 2000;
 export const AGENT_HELP_LABEL = "Agent Help — Let our AI agent do it for you";
 
 /** Public Google review link, shown after a project is completed and in the footer. */
-export const GOOGLE_REVIEW_URL = "https://g.page/r/CezGoiZtjb_sEAI/review";
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CezGoiZtjb_sECE/review";
 
 export function formatPkr(amount: number) {
   return `Rs. ${amount.toLocaleString("en-PK")}`;
 }
 
+export function formatUsd(amount: number) {
+  return `$${amount.toFixed(2)}`;
+}
+
 export const products: Product[] = [
   {
     slug: "logo-design",
+    priceUsd: 4.99,
+    freeLaunch: true,
     name: "Logo Design",
     blurb: "A logo built around your brand, not a template.",
     description:
@@ -59,6 +67,8 @@ export const products: Product[] = [
   },
   {
     slug: "instagram-post",
+    priceUsd: 4.99,
+    freeLaunch: true,
     name: "Instagram Post",
     blurb: "One post, designed properly, in 24 hours.",
     description:
@@ -74,6 +84,8 @@ export const products: Product[] = [
   },
   {
     slug: "facebook-banner",
+    priceUsd: 4.99,
+    freeLaunch: true,
     name: "Facebook Banner",
     blurb: "A page cover that looks like you mean it.",
     description:
@@ -88,6 +100,7 @@ export const products: Product[] = [
   },
   {
     slug: "ui-ux-audit",
+    priceUsd: 9.99,
     name: "UI/UX Audit",
     blurb: "Find the friction in your website or app.",
     description:
@@ -101,6 +114,7 @@ export const products: Product[] = [
   },
   {
     slug: "feed-starter-pack",
+    priceUsd: 19.99,
     name: "Feed Starter Pack",
     blurb: "60 Instagram layouts we actually use with clients.",
     description:
@@ -115,6 +129,7 @@ export const products: Product[] = [
   },
   {
     slug: "brand-book-kit",
+    priceUsd: 19.99,
     name: "Brand Book Kit",
     blurb: "A 48-page guidelines doc you fill in, not build.",
     description:
@@ -128,21 +143,8 @@ export const products: Product[] = [
     comingSoon: true,
   },
   {
-    slug: "line-icons-vol-1",
-    name: "Line Icons, Vol. 1",
-    blurb: "240 icons on a 24px grid. Two weights.",
-    description:
-      "Drawn by hand, checked at 16px, and named sensibly so you can find 'invoice' without scrolling through 'document-3'.",
-    category: "Icons",
-    image: icons,
-    badge: "New",
-    added: 8,
-    includes: ["240 icons", "Regular + bold", "SVG, PNG, Figma components"],
-    format: "SVG / Figma",
-    comingSoon: true,
-  },
-  {
     slug: "packaging-mockups",
+    priceUsd: 9.99,
     name: "Kraft Packaging Mockups",
     blurb: "Bags, boxes and labels, shot on stone.",
     description:
@@ -157,6 +159,7 @@ export const products: Product[] = [
   },
   {
     slug: "ledger-dashboard-kit",
+    priceUsd: 19.99,
     name: "Ledger Dashboard Kit",
     blurb: "Finance UI with charts that aren't just decoration.",
     description:
@@ -171,6 +174,7 @@ export const products: Product[] = [
   },
   {
     slug: "story-highlight-covers",
+    priceUsd: 9.99,
     name: "Highlight Covers",
     blurb: "80 tidy covers for your Instagram profile.",
     description: "Small detail, big difference on a profile page. Colour-matchable in two clicks.",

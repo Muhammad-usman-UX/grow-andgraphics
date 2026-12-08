@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Check, Clock } from "lucide-react";
-import { formatPkr, getProduct, isBuyable, products } from "@/lib/products";
+import { formatUsd, getProduct, isBuyable, products } from "@/lib/products";
 import { Reviews, reviewsOptions } from "@/components/reviews";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site";
@@ -64,7 +64,7 @@ function ProductPage() {
                   <Clock className="h-4 w-4" /> Delivered in {p.delivery}
                 </p>}
               </div>
-              {p.pricePkr != null && <p className="mt-2 text-muted-foreground"><s>{formatPkr(p.pricePkr)}</s></p>}
+              {p.priceUsd != null && <p className="mt-2 text-muted-foreground">Normal price <s>{formatUsd(p.priceUsd)}</s></p>}
               <Button asChild className="mt-4 h-auto py-3"><Link to="/checkout/$slug" params={{ slug: p.slug }} className="btn-primary mt-4 w-full justify-center">
                 Get It Free
               </Link></Button>
@@ -75,7 +75,7 @@ function ProductPage() {
           ) : (
             <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
               <div className="flex items-center gap-2 font-display font-bold"><Clock className="h-4 w-4" /> Coming soon</div>
-              <p className="mt-2 text-sm text-muted-foreground">This one isn't for sale yet. It'll be one of the first things we release.</p>
+              {p.priceUsd != null && <p className="mt-2 font-display text-xl font-extrabold">{formatUsd(p.priceUsd)}</p>}<p className="mt-2 text-sm text-muted-foreground">This one isn't for sale yet. It'll be one of the first things we release.</p>
               <button disabled className="btn-primary mt-4 w-full cursor-not-allowed justify-center opacity-60">Coming soon</button>
             </div>
           )}
