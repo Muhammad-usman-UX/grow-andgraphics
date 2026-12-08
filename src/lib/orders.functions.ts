@@ -245,7 +245,7 @@ export const approveAndSendDraft = createServerFn({ method: 'POST' }).middleware
   if (draftPath.endsWith('.pdf')) {
     bundlePath = draftPath;
   } else {
-    const bundleMatch = /^(.*)-v(\d+)\.(png|jpg|jpeg)$/.exec(draftPath);
+    const bundleMatch = /^(.*)-v(\d+)\.(png|jpg|jpeg|svg)$/.exec(draftPath);
     bundlePath = bundleMatch?.[1] && bundleMatch[2] ? `${bundleMatch[1]}-files-v${bundleMatch[2]}.zip` : order.draft_bundle_path || draftPath;
   }
   const bundleName = bundlePath.split('/').pop() || draftName;
