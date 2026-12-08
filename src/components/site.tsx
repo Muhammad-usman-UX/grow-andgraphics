@@ -155,7 +155,7 @@ export function ProductCard({ p }: { p: Product }) {
       <div className="p-5">
         <h3 className="font-display text-base font-bold">{p.name}</h3>
         <p className="mt-1.5 text-sm text-muted-foreground">{p.blurb}</p>
-        {p.comingSoon && p.priceUsd != null && <div className="mt-4"><p className="font-bold">{formatUsd(p.priceUsd)}</p><p className="mt-1 text-xs text-muted-foreground">Coming soon</p></div>}
+        {!isBuyable(p) && p.priceUsd != null && <div className="mt-4"><p className="font-bold">{formatUsd(p.priceUsd)}</p><p className="mt-1 text-xs font-semibold text-mint">Available now</p><p className="mt-3 text-sm font-bold text-primary">Buy now <ArrowUpRight className="inline h-4 w-4" /></p></div>}
         {isBuyable(p) && <div className="mt-4"><p className="font-bold text-mint">FREE - Launch Offer</p>{p.priceUsd != null && <s className="text-sm text-muted-foreground">{formatUsd(p.priceUsd)}</s>}<p className="mt-2 text-xs text-muted-foreground">{p.delivery ? `${p.delivery} · 2 revisions` : p.format + " audit report"}</p><p className="mt-3 text-sm font-bold text-primary">Get It Free <ArrowUpRight className="inline h-4 w-4" /></p></div>}
         <p className="mt-4 flex items-center justify-between text-xs font-semibold text-primary">
           <span className="flex items-center gap-1 opacity-70 group-hover:opacity-100">

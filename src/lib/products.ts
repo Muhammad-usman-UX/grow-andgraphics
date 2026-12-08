@@ -28,6 +28,8 @@ export interface Product {
   delivery?: string;
   /** Preview kits: visible in the shop but not purchasable. */
   comingSoon?: boolean;
+  /** Paddle Sandbox price id for paid kits. */
+  paddlePriceId?: string;
 }
 
 export const categories: Category[] = ["Services", "Templates", "Branding", "Icons", "UI Kits", "Print"];
@@ -115,6 +117,7 @@ export const products: Product[] = [
   {
     slug: "feed-starter-pack",
     priceUsd: 19.99,
+    paddlePriceId: "pri_01m9ax8j2dws4nhfpdjq6aqz9k",
     name: "Feed Starter Pack",
     blurb: "60 Instagram layouts we actually use with clients.",
     description:
@@ -125,11 +128,11 @@ export const products: Product[] = [
     added: 9,
     includes: ["60 post layouts", "20 story frames", "Caption cheat-sheet"],
     format: "Figma + Canva",
-    comingSoon: true,
   },
   {
     slug: "brand-book-kit",
     priceUsd: 19.99,
+    paddlePriceId: "pri_01m9ax8k2108yp58p0hnamn1h8",
     name: "Brand Book Kit",
     blurb: "A 48-page guidelines doc you fill in, not build.",
     description:
@@ -140,11 +143,11 @@ export const products: Product[] = [
     added: 7,
     includes: ["48 editable pages", "Logo clearspace grids", "Print-ready PDF export"],
     format: "Figma + InDesign",
-    comingSoon: true,
   },
   {
     slug: "packaging-mockups",
     priceUsd: 9.99,
+    paddlePriceId: "pri_01m9ax8m1kg6y375pw7j48t6mb",
     name: "Kraft Packaging Mockups",
     blurb: "Bags, boxes and labels, shot on stone.",
     description:
@@ -155,11 +158,11 @@ export const products: Product[] = [
     added: 6,
     includes: ["14 scenes", "Smart-object labels", "4K resolution"],
     format: "PSD",
-    comingSoon: true,
   },
   {
     slug: "ledger-dashboard-kit",
     priceUsd: 19.99,
+    paddlePriceId: "pri_01m9ax8n1dkt4xx8spaf1vxgem",
     name: "Ledger Dashboard Kit",
     blurb: "Finance UI with charts that aren't just decoration.",
     description:
@@ -170,11 +173,11 @@ export const products: Product[] = [
     added: 5,
     includes: ["120+ components", "Desktop + mobile screens", "Design tokens"],
     format: "Figma",
-    comingSoon: true,
   },
   {
     slug: "story-highlight-covers",
     priceUsd: 9.99,
+    paddlePriceId: "pri_01m9ax8p0vbnjj08a5b68bhj87",
     name: "Highlight Covers",
     blurb: "80 tidy covers for your Instagram profile.",
     description: "Small detail, big difference on a profile page. Colour-matchable in two clicks.",
@@ -184,7 +187,6 @@ export const products: Product[] = [
     added: 4,
     includes: ["80 covers", "Editable colours", "PNG + Figma"],
     format: "Figma / PNG",
-    comingSoon: true,
   },
 ];
 

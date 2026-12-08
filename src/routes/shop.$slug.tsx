@@ -4,6 +4,8 @@ import { formatUsd, getProduct, isBuyable, products } from "@/lib/products";
 import { Reviews, reviewsOptions } from "@/components/reviews";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site";
+import { openProductCheckout, isPaddleConfigured } from "@/lib/paddle";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/shop/$slug")({
   loader: async ({ params, context }) => {
@@ -74,9 +76,10 @@ function ProductPage() {
             </div>
           ) : (
             <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
-              <div className="flex items-center gap-2 font-display font-bold"><Clock className="h-4 w-4" /> Coming soon</div>
-              {p.priceUsd != null && <p className="mt-2 font-display text-xl font-extrabold">{formatUsd(p.priceUsd)}</p>}<p className="mt-2 text-sm text-muted-foreground">This one isn't for sale yet. It'll be one of the first things we release.</p>
-              <button disabled className="btn-primary mt-4 w-full cursor-not-allowed justify-center opacity-60">Coming soon</button>
+              <div className="flex items-center gap-2 font-display font-bold"><Check className="h-4 w-4 text-mint" /> Available now</div>
+              {p.priceUsd != null && <p className="mt-2 font-display text-xl font-extrabold">{formatUsd(p.priceUsd)}</p>}
+              <p className="mt-2 text-sm text-muted-foreground">One-time payment. After checkout, the studio emails your download files. Sandbox test mode is on, so no real payment is taken yet.</p>
+              <button disabled={!p.paddlePriceId || !isPaddleConfigured()} onClick={async () => { if (p.paddlePriceId && !(await openProductCheckout(p.paddlePriceId))) toast.error("Checkout could not open. Please try again."); }} className="btn-primary mt-4 w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">Buy now{p.priceUsd != null ? ` - ${formatUsd(p.priceUsd)}` : ""}</button>
             </div>
           )}
         </div>

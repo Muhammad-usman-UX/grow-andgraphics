@@ -53,3 +53,10 @@ export async function openPlanCheckout(planSlug: string): Promise<boolean> {
   });
   return true;
 }
+
+export async function openProductCheckout(priceId: string): Promise<boolean> {
+  const paddle = await getPaddle();
+  if (!paddle) return false;
+  paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
+  return true;
+}
