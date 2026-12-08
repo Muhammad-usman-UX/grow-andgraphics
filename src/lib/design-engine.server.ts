@@ -40,7 +40,23 @@ const COLOUR_PSYCHOLOGY: Record<string, string> = {
 
 export function parseBriefColours(brief: Brief): string[] {
   const list = (brief['colours'] ?? '').split(',').map(c => c.trim()).filter(c => /^#[0-9a-f]{6}$/i.test(c));
-  return list.length ? list.slice(0, 5) : ['#0f2a43', '#2ec4b6', '#f2b705'];
+  const colours = list.length ? list.slice(0, 5) : ['#0f2a43', '#2ec4b6', '#f2b705'];
+  // Colour harmony: derive a secondary tint and a warm accent so the
+  // 60-30-10 rule works even when the client picks only one colour.
+  if (colours.length === 1) colours.push(shade(colours[0]!, 0.3), '#f2b705');
+  if (colours.length === 2) colours.push('#f2b705');
+  return colours;
+}
+
+/** Typography by brand style: luxury serif, minimal light, bold heavy. */
+function fontFor(brief: Brief): { family: string; headlineWeight: number } {
+  switch ((brief['style'] ?? '').toLowerCase()) {
+    case 'luxury': return { family: 'Georgia, "Times New Roman", serif', headlineWeight: 700 };
+    case 'minimal': return { family: 'Arial, Helvetica, sans-serif', headlineWeight: 600 };
+    case 'playful': return { family: '"Comic Sans MS", "Chalkboard SE", Arial, sans-serif', headlineWeight: 800 };
+    case 'bold': return { family: 'Arial Black, Arial, Helvetica, sans-serif', headlineWeight: 900 };
+    default: return { family: 'Arial, Helvetica, sans-serif', headlineWeight: 800 };
+  }
 }
 
 function wrap(text: string, maxChars: number, maxLines: number): string[] {
@@ -55,8 +71,8 @@ function wrap(text: string, maxChars: number, maxLines: number): string[] {
   return lines.length ? lines : [''];
 }
 
-function textBlock(lines: string[], x: number, y: number, size: number, fill: string, weight = 800, anchor = 'start', spacing = 1.12, letterSpacing = 0): string {
-  return lines.map((l, i) => `<text x="${x}" y="${y + i * size * spacing}" font-family="Arial, Helvetica, sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${letterSpacing}">${esc(l)}</text>`).join('');
+function textBlock(lines: string[], x: number, y: number, size: number, fill: string, weight = 800, anchor = 'start', spacing = 1.12, letterSpacing = 0, family = 'Arial, Helvetica, sans-serif'): string {
+  return lines.map((l, i) => `<text x="${x}" y="${y + i * size * spacing}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${letterSpacing}">${esc(l)}</text>`).join('');
 }
 
 async function aiBackground(ai: { run: (m: string, i: Record<string, unknown>) => Promise<unknown> } | undefined, colours: string[], concept: number, note: string): Promise<string> {
@@ -128,7 +144,8 @@ function renderDesign(slug: string, brief: Brief, concept: number, bg: string): 
   } else if (!centred) {
     parts.push(`<rect x="${x}" y="${y - headlineSize * 1.25}" width="${headlineSize * 1.4}" height="${Math.max(6, headlineSize * 0.14)}" rx="4" fill="${accent}"/>`);
   }
-  parts.push(textBlock(headLines, x, y, headlineSize, fg, 800, anchor));
+  const font = fontFor(brief);
+  parts.push(textBlock(headLines, x, y, headlineSize, fg, font.headlineWeight, anchor, 1.12, 0, font.family));
   y += headBlockH;
   if (supportLines.length) { y += headlineSize * 0.35; parts.push(textBlock(supportLines, x, y + supportSize * 0.4, supportSize, muted, 500, anchor, 1.35)); y += supportBlockH - headlineSize * 0.35; }
   if (layout.cta) {

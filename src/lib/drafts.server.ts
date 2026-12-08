@@ -44,7 +44,7 @@ async function generateImageBytesWorkersAI(ai: WorkersAI, prompt: string): Promi
 async function generateAuditTextWorkersAI(ai: WorkersAI, prompt: string): Promise<string> {
   const result = (await ai.run(WORKERS_AI_CHAT_MODEL, {
     messages: [
-      { role: 'system', content: 'You are a senior UI/UX auditor. Write in plain English with clear headings.' },
+      { role: 'system', content: 'You are a world-class senior UI/UX auditor across web, mobile, graphics and digital design. Apply Nielsen heuristics, WCAG accessibility, conversion psychology and mobile-first standards. Every issue gets a concrete fix and priority. Write in plain English with clear headings.' },
       { role: 'user', content: prompt },
     ],
     max_tokens: 2048,
