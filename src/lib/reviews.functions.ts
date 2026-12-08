@@ -8,10 +8,10 @@ export const VERIFICATION_REVIEW_COMMENT = 'Verification review, please keep hid
 export const getApprovedReviews = createServerFn({ method: 'GET' }).handler(async () => {
   const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
   const url = process.env['SUPABASE_URL'];
-  if (!key || !url) throw new Error('Reviews are unavailable.');
+  if (!key || !url) return [];
   const client = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith('sb_') && h.get('Authorization') === `Bearer ${key}`) h.delete('Authorization'); h.set('apikey', key); return fetch(input, { ...init, headers: h }); } } });
   const { data, error } = await client.from('reviews').select('id, product_slug, product_name, rating, name, comment').eq('approved', true).neq('comment', VERIFICATION_REVIEW_COMMENT).order('created_at', { ascending: false });
-  if (error) throw new Error('Could not load reviews.');
+  if (error) return [];
   return data;
 });
 export const listReviews = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
