@@ -22,6 +22,15 @@
 
 name = "growandgraphics"
 # Build variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are set in Cloudflare dashboard, 2026-12-08.
+
+# Runtime vars below are PUBLIC values only (Supabase URL and publishable
+# key, already shipped in the client bundle via VITE_*). They are in this
+# file because a wrangler deploy from GitHub wipes plain-text runtime
+# variables set only in the dashboard, which broke the homepage and admin.
+# The service_role key stays a secret in the dashboard, never here.
+[vars]
+SUPABASE_URL = "https://onxdirzicmysxrgusqzt.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ys4j0L2O-wtlZB4Pwv_3vA_L5lNon5S"
 compatibility_date = "2026-12-07"
 compatibility_flags = ["nodejs_compat"]
 
