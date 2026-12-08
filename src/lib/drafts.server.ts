@@ -36,7 +36,7 @@ async function getWorkersAI(): Promise<WorkersAI | undefined> {
 }
 
 async function generateImageBytesWorkersAI(ai: WorkersAI, prompt: string): Promise<Uint8Array> {
-  const result = (await ai.run(WORKERS_AI_IMAGE_MODEL, { prompt, steps: 8 })) as { image?: string };
+  const result = (await ai.run(WORKERS_AI_IMAGE_MODEL, { prompt, steps: 4 })) as { image?: string };
   if (!result?.image) throw new Error('Image generation returned no image');
   return Uint8Array.from(atob(result.image), (c) => c.charCodeAt(0));
 }
@@ -263,7 +263,7 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
     ? [conceptNumberFromFileName(targetDraft.file_name) ?? 1]
     : [1, 2, 3, 4];
 
-  for (const conceptNumber of conceptNumbers) {
+  await Promise.all(conceptNumbers.map(async (conceptNumber) => {
     const artifactPrompt = buildConceptPrompt(fullPrompt, order.product_slug, conceptNumber);
     let bytes: Uint8Array;
     let ext: string;
@@ -279,12 +279,21 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
       const generated = apiKey
         ? await generateImageBytes(artifactPrompt, apiKey, order.product_slug, brief['size'], reference)
         : await generateImageBytesWorkersAI(workersAI!, artifactPrompt);
-      const [width, height] = outputSize(order.product_slug, brief['size']);
-      const files = imageFiles(generated, width, height);
-      bytes = files.png;
-      bundle = zipSync({ [`concept-${conceptNumber}.png`]: files.png, [`concept-${conceptNumber}.jpg`]: files.jpg });
-      ext = 'png';
-      contentType = 'image/png';
+      if (apiKey) {
+        const [width, height] = outputSize(order.product_slug, brief['size']);
+        const files = imageFiles(generated, width, height);
+        bytes = files.png;
+        bundle = zipSync({ [`concept-${conceptNumber}.png`]: files.png, [`concept-${conceptNumber}.jpg`]: files.jpg });
+        ext = 'png';
+        contentType = 'image/png';
+      } else {
+        // Workers AI returns JPEG. Store it directly, no heavy PNG
+        // conversion in the Worker, which made generation very slow.
+        bytes = generated;
+        bundle = zipSync({ [`concept-${conceptNumber}.jpg`]: generated });
+        ext = 'jpg';
+        contentType = 'image/jpeg';
+      }
     }
 
     const stem = order.product_slug === 'ui-ux-audit'
@@ -307,7 +316,8 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
       if (bundleError) throw new Error('Could not save download files');
     }
     artifacts.push({ path, fileName, prompt: artifactPrompt, bundlePath });
-  }
+  }));
+  artifacts.sort((a, b) => a.fileName.localeCompare(b.fileName));
 
   for (const artifact of artifacts) {
     if (targetDraft) {
