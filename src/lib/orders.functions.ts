@@ -135,13 +135,23 @@ export const requestChanges = createServerFn({ method: 'POST' }).inputValidator(
 });
 
 /** Signed preview URL for the client to view the approved draft. */
+
+/** SVG drafts are previewed inline, storage URLs download instead of rendering. */
+async function svgPreview(supabase: any, path: string): Promise<string | null> {
+  if (!path.endsWith('.svg')) return null;
+  const { data } = await supabase.storage.from('order-deliveries').download(path);
+  if (!data) return null;
+  const text = await data.text();
+  return text.replace(/<script[\s\S]*?<\/script>/gi, '').slice(0, 2_000_000);
+}
+
 export const getClientDraftUrl = createServerFn({ method: 'GET' }).inputValidator(v => tokenSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data: order } = await supabaseAdmin.from('orders').select('order_status, draft_file_path').eq('access_token', data.token).maybeSingle();
   if (!order?.draft_file_path || !draftIsVisible(order.order_status)) throw new Error('No draft is available to preview yet.');
   const { data: signed, error } = await supabaseAdmin.storage.from('order-deliveries').createSignedUrl(order.draft_file_path, 3600);
   if (error || !signed) throw new Error('Could not load the draft preview.');
-  return { url: signed.signedUrl };
+  return { url: signed.signedUrl, svg: await svgPreview(supabaseAdmin, order.draft_file_path) };
 });
 
 export async function requireAdmin(context: { supabase: any; userId: string }) {
@@ -211,7 +221,7 @@ export const getDraftVersionUrl = createServerFn({ method: 'GET' }).middleware([
   if (!draft?.file_path) throw new Error('No draft file yet.');
   const { data: signed, error } = await context.supabase.storage.from('order-deliveries').createSignedUrl(draft.file_path, 3600);
   if (error || !signed) throw new Error('Could not load the draft preview.');
-  return { url: signed.signedUrl };
+  return { url: signed.signedUrl, svg: await svgPreview(context.supabase, draft.file_path) };
 });
 
 /** APPROVE & SEND TO CLIENT — only the selected draft is shown to the client. */
