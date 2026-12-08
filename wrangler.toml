@@ -21,6 +21,7 @@
 # See CLOUDFLARE_DEPLOY.md for the full list. Never put a real secret here.
 
 name = "growandgraphics"
+# Build variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are set in Cloudflare dashboard, 2026-12-08.
 compatibility_date = "2026-12-07"
 compatibility_flags = ["nodejs_compat"]
 
