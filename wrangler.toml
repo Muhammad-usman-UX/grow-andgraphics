@@ -51,3 +51,8 @@ globs = ["**/*.mjs", "**/*.js"]
 [assets]
 directory = "./.output/public"
 binding = "ASSETS"
+
+# Cloudflare Workers AI, free daily allocation, used for draft generation
+# when LOVABLE_API_KEY is not set. No API key needed, binding only.
+[ai]
+binding = "AI"

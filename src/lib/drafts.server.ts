@@ -1,6 +1,8 @@
 /**
  * AI first-draft generation for free launch orders.
- * Images (logo / post / banner) go through the Lovable AI Gateway image model;
+ * Images (logo / post / banner) go through the Lovable AI Gateway image model
+ * when LOVABLE_API_KEY is set, otherwise through Cloudflare Workers AI
+ * (free daily allocation, AI binding in wrangler.toml, no key needed).
  * UI/UX audits go through the chat model and are rendered into a PDF report.
  * Drafts are stored in the private order-deliveries bucket and are never shown
  * to the client until an admin approves them.
@@ -16,6 +18,41 @@ import { buildConceptPrompt, conceptNumberFromFileName, AUDIT_CONCEPT_DIRECTIONS
 const GATEWAY_BASE = 'https://ai.gateway.lovable.dev/v1';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
 const CHAT_MODEL = 'openai/gpt-6-astra';
+const WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
+const WORKERS_AI_CHAT_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+
+type WorkersAI = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
+
+async function getWorkersAI(): Promise<WorkersAI | undefined> {
+  try {
+    // Available only on Cloudflare Workers, where wrangler.toml binds AI.
+    // @ts-expect-error cloudflare:workers is provided by the Workers runtime
+    const mod = await import('cloudflare:workers');
+    const ai = (mod as { env?: { AI?: WorkersAI } }).env?.AI;
+    return ai && typeof ai.run === 'function' ? ai : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function generateImageBytesWorkersAI(ai: WorkersAI, prompt: string): Promise<Uint8Array> {
+  const result = (await ai.run(WORKERS_AI_IMAGE_MODEL, { prompt, steps: 8 })) as { image?: string };
+  if (!result?.image) throw new Error('Image generation returned no image');
+  return Uint8Array.from(atob(result.image), (c) => c.charCodeAt(0));
+}
+
+async function generateAuditTextWorkersAI(ai: WorkersAI, prompt: string): Promise<string> {
+  const result = (await ai.run(WORKERS_AI_CHAT_MODEL, {
+    messages: [
+      { role: 'system', content: 'You are a senior UI/UX auditor. Write in plain English with clear headings.' },
+      { role: 'user', content: prompt },
+    ],
+    max_tokens: 2048,
+  })) as { response?: string };
+  const text = result?.response?.trim();
+  if (!text) throw new Error('The audit model returned no report');
+  return text;
+}
 
 export const ADMIN_NOTIFY_EMAIL = 'meet.withmuhammad1@gmail.com';
 
@@ -75,8 +112,11 @@ async function generateImageBytes(prompt:string,apiKey:string,slug:string,size?:
  return Uint8Array.from(atob(final),c=>c.charCodeAt(0));
 }
 function imageFiles(bytes:Uint8Array,width:number,height:number){
- const image=decode(bytes);const rgba=new Uint8Array(width*height*4);
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){const source=(Math.min(image.height-1,Math.floor(y*image.height/height))*image.width+Math.min(image.width-1,Math.floor(x*image.width/width)))*image.channels;const target=(y*width+x)*4;rgba[target]=Number(image.data[source]);rgba[target+1]=Number(image.data[source+1]);rgba[target+2]=Number(image.data[source+2]);rgba[target+3]=image.channels===4?Number(image.data[source+3]):255;}
+ const isPng=bytes[0]===0x89&&bytes[1]===0x50;
+ const source=isPng?decode(bytes):jpeg.decode(bytes,{useTArray:true});
+ const srcW=source.width;const srcH=source.height;const srcData=source.data as Uint8Array;const channels=isPng?(source as {channels:number}).channels:4;
+ const rgba=new Uint8Array(width*height*4);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){const sx=Math.min(srcW-1,Math.floor(x*srcW/width));const sy=Math.min(srcH-1,Math.floor(y*srcH/height));const si=(sy*srcW+sx)*channels;const target=(y*width+x)*4;rgba[target]=Number(srcData[si]);rgba[target+1]=Number(srcData[si+1]);rgba[target+2]=Number(srcData[si+2]);rgba[target+3]=channels===4?Number(srcData[si+3]):255;}
  const png=encode({width,height,data:rgba,channels:4});const opaque=new Uint8Array(rgba);
  for(let i=0;i<opaque.length;i+=4){const alpha=(rgba[i+3]??255)/255;for(let c=0;c<3;c++)opaque[i+c]=Math.round((rgba[i+c]??0)*alpha+255*(1-alpha));opaque[i+3]=255;}
  return {png,jpg:jpeg.encode({width,height,data:opaque},90).data};
@@ -183,7 +223,8 @@ export interface DraftResult {
 /** Generates a draft for an order and stores it. Throws on failure; caller decides status handling. */
 export async function runDraftGeneration(orderId: string, opts?: { note?: string; promptOverride?: string | undefined; targetDraftId?: string | undefined }): Promise<DraftResult> {
   const apiKey = process.env['LOVABLE_API_KEY'];
-  if (!apiKey) throw new Error('AI generation is not configured');
+  const workersAI = apiKey ? undefined : await getWorkersAI();
+  if (!apiKey && !workersAI) throw new Error('AI generation is not configured');
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const { data: order, error } = await supabaseAdmin
     .from('orders')
@@ -230,12 +271,14 @@ export async function runDraftGeneration(orderId: string, opts?: { note?: string
     let bundle: Uint8Array | undefined;
 
     if (order.product_slug === 'ui-ux-audit') {
-      const report = await generateAuditText(artifactPrompt, apiKey);
+      const report = apiKey ? await generateAuditText(artifactPrompt, apiKey) : await generateAuditTextWorkersAI(workersAI!, artifactPrompt);
       bytes = await buildAuditPdf(order.product_name, brief['url'] ?? '', report, `Draft ${conceptNumber} — ${AUDIT_CONCEPT_DIRECTIONS[conceptNumber - 1]}`);
       ext = 'pdf';
       contentType = 'application/pdf';
     } else {
-      const generated = await generateImageBytes(artifactPrompt, apiKey, order.product_slug, brief['size'], reference);
+      const generated = apiKey
+        ? await generateImageBytes(artifactPrompt, apiKey, order.product_slug, brief['size'], reference)
+        : await generateImageBytesWorkersAI(workersAI!, artifactPrompt);
       const [width, height] = outputSize(order.product_slug, brief['size']);
       const files = imageFiles(generated, width, height);
       bytes = files.png;
