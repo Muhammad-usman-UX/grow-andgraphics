@@ -125,9 +125,11 @@ export const requestChanges = createServerFn({ method: 'POST' }).inputValidator(
   if (!order) throw new Error('This link is not valid.');
   if (order.order_status !== 'First Draft Ready for Client Review') throw new Error('There is no draft waiting for your review.');
   if (!canRequestChanges(order.revision_count)) throw new Error('You have used both revision rounds for this free order.');
-  const { count } = await supabaseAdmin.from('order_drafts').select('id', { count: 'exact', head: true }).eq('order_id', order.id);
-  if ((count ?? 0) >= MAX_DRAFT_VERSIONS) throw new Error('This order has reached its regeneration limit.');
-  const { error } = await supabaseAdmin.from('orders').update({ revision_count: order.revision_count + 1, client_change_request: data.comment, order_status: 'Needs Work', generation_state:'idle', generation_lease_until:null }).eq('id', order.id);
+  // Client revisions are capped by revision_count above (max 2).
+  // Draft rows are 4 per round, so they must never be counted here.
+  // Reset the generation round counter so the claim limit in the
+  // database cannot block a valid client revision.
+  const { error } = await supabaseAdmin.from('orders').update({ revision_count: order.revision_count + 1, client_change_request: data.comment, order_status: 'Needs Work', generation_state:'idle', generation_lease_until:null, generation_count: 1 }).eq('id', order.id);
   if (error) throw new Error('Could not send your changes. Please try again.');
   const { revisionRequestedEmail } = await import('./email.server');
   await trySendEmail({ to: order.customer_email, ...revisionRequestedEmail({ name: order.customer_name, productName: order.product_name, token: order.access_token }) });
@@ -285,13 +287,14 @@ export const regenerateDraft = createServerFn({ method: 'POST' }).middleware([re
   await requireAdmin(context);
   const { data: order, error: orderError } = await context.supabase.from('orders').select('generation_count').eq('id', data.id).maybeSingle();
   if (orderError || !order) throw new Error('Order not found.');
-  if (order.generation_count >= MAX_DRAFT_VERSIONS) throw new Error('This order has reached its regeneration limit.');
+  // Admin regeneration is studio-controlled, never blocked by the
+  // client round cap. The counter is reset on save below.
   const { data: draftRows, error: draftError } = await context.supabase.from('order_drafts').select('id, version, file_name, prompt').eq('order_id', data.id).order('version', { ascending: true });
   if (draftError) throw new Error('Could not load draft versions.');
   const drafts: DraftChoice[] = (draftRows ?? []).map(row => ({ id: row.id, version: row.version, fileName: row.file_name }));
   const selected = assertSelectedDraft(drafts, data.draftId ?? null);
   const selectedPrompt = draftRows?.find(row => row.id === selected.id)?.prompt ?? null;
-  const { error } = await context.supabase.from('orders').update({ admin_note: data.note, draft_prompt: data.prompt?.trim() || selectedPrompt, order_status: 'Needs Work', generation_state: 'idle', generation_lease_until: null }).eq('id', data.id);
+  const { error } = await context.supabase.from('orders').update({ admin_note: data.note, draft_prompt: data.prompt?.trim() || selectedPrompt, order_status: 'Needs Work', generation_state: 'idle', generation_lease_until: null, generation_count: Math.min(order.generation_count, 1) }).eq('id', data.id);
   if(error)throw new Error('Could not save regeneration request.');
   const { data: orderForEmail } = await context.supabase.from('orders').select('customer_name, customer_email, product_name, access_token').eq('id', data.id).maybeSingle();
   if (orderForEmail) {
