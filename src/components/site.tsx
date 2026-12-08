@@ -82,6 +82,9 @@ export function SiteFooter() {
             <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="inline-block text-primary-foreground/80 underline hover:text-mint">
               Review us on Google
             </a>
+            <Link to="/admin" className="inline-block text-primary-foreground/80 underline hover:text-mint">
+              Studio admin
+            </Link>
           </div>
         </div>
         <div>

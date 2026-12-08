@@ -187,6 +187,30 @@ export const attachDelivery = createServerFn({ method: 'POST' }).middleware([req
   return { ok: true };
 });
 
+
+/** Manual backup upload, done server-side with the service role so
+ *  browser storage permissions can never block the admin. */
+export const uploadManualDraft = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(v => z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(150), base64: z.string().min(1).max(14_000_000) }).parse(v))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context);
+    const ext = data.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!['png','jpg','jpeg','zip','pdf','svg'].includes(ext)) throw new Error('Choose a PNG, JPG, ZIP, PDF or SVG file.');
+    const bytes = Uint8Array.from(atob(data.base64), c => c.charCodeAt(0));
+    if (bytes.length > 10 * 1024 * 1024) throw new Error('File is larger than 10 MB.');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const path = `${data.id}/manual-${crypto.randomUUID()}.${ext}`;
+    const contentType = ext === 'svg' ? 'image/svg+xml' : ext === 'pdf' ? 'application/pdf' : ext === 'zip' ? 'application/zip' : ext === 'png' ? 'image/png' : 'image/jpeg';
+    const { error: upError } = await supabaseAdmin.storage.from('order-deliveries').upload(path, bytes, { contentType, upsert: true });
+    if (upError) throw new Error(`Upload failed: ${upError.message}`);
+    const { error } = await supabaseAdmin.from('orders').update({ final_file_path: path, final_file_name: data.name, downloaded_at: null, order_status: 'First Draft Ready for Client Review', draft_file_path: path, draft_file_name: data.name, draft_bundle_path: path, draft_bundle_name: data.name, generation_state: 'complete', generation_error: null }).eq('id', data.id);
+    if (error) throw new Error(`Could not attach file: ${error.message}`);
+    const { data: latestDraft } = await supabaseAdmin.from('order_drafts').select('version').eq('order_id', data.id).order('version', { ascending: false }).limit(1).maybeSingle();
+    const { error: draftError } = await supabaseAdmin.from('order_drafts').insert({ order_id: data.id, version: (latestDraft?.version ?? 0) + 1, file_path: path, file_name: data.name, prompt: 'Manual backup upload' });
+    if (draftError) throw new Error(`File uploaded but not added as draft: ${draftError.message}`);
+    return { ok: true };
+  });
+
 /** Orders that have a brief or draft, for the admin Drafts tab. */
 export const listDrafts = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await requireAdmin(context);
