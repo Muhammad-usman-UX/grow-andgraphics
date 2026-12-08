@@ -238,7 +238,8 @@ export const listOrderDrafts = createServerFn({ method: 'GET' }).middleware([req
   await requireAdmin(context);
   const { data: rows, error } = await context.supabase.from('order_drafts').select('id, version, file_name').eq('order_id', data.id).order('version', { ascending: true }).order('file_name', { ascending: true });
   if (error) throw new Error('Could not load draft versions.');
-  return (rows ?? []).map(row => ({ id: row.id, version: row.version, fileName: row.file_name }));
+  const latest = Math.max(0, ...(rows ?? []).map(r => r.version));
+  return (rows ?? []).filter(r => r.version === latest).map(row => ({ id: row.id, version: row.version, fileName: row.file_name }));
 });
 
 export const getDraftVersionUrl = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(v => z.object({ id: z.string().uuid() }).parse(v)).handler(async ({ data, context }) => {

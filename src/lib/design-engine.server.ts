@@ -90,7 +90,7 @@ async function aiBackground(ai: { run: (m: string, i: Record<string, unknown>) =
 
 interface Layout { w: number; h: number; headline: string; support: string; brand: string; cta: string; }
 
-function renderDesign(slug: string, brief: Brief, concept: number, bg: string): string {
+function renderDesign(slug: string, brief: Brief, concept: number, bg: string, transparent = false): string {
   const colours = parseBriefColours(brief);
   const primary = colours[0]!, secondary = colours[1] ?? shade(primary, 0.25), accent = colours[2] ?? colours[1] ?? '#f2b705';
   const isLogo = slug === 'logo-design';
@@ -102,7 +102,7 @@ function renderDesign(slug: string, brief: Brief, concept: number, bg: string): 
         : { w: 1080, h: 1080, headline: brief['headline'] ?? '', support: brief['caption'] ?? '', brand: brief['businessName'] ?? '', cta: brief['cta'] ?? '' }
       : { w: 1200, h: 1200, headline: brief['logoText'] || brief['businessName'] || '', support: brief['tagline'] ?? '', brand: brief['businessName'] ?? '', cta: '' };
   const { w, h } = layout;
-  const dark = concept !== 2; // variant 2 is the light minimal option
+  const dark = concept !== 2 && !transparent; // variant 2 light, transparent has no background
   const bgColour = dark ? shade(primary, -0.25) : '#f7f8fa';
   const fg = dark ? '#ffffff' : '#101828';
   const muted = dark ? 'rgba(255,255,255,0.82)' : 'rgba(16,24,40,0.72)';
@@ -121,13 +121,15 @@ function renderDesign(slug: string, brief: Brief, concept: number, bg: string): 
   const anchor = centred ? 'middle' : 'start';
   let y = (h - totalH) / 2 + headlineSize * 0.85;
   const parts: string[] = [];
-  parts.push(`<rect width="${w}" height="${h}" fill="${bgColour}"/>`);
-  if (bg) parts.push(`<image href="${bg}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" opacity="${dark ? 0.55 : 0.28}"/>`);
-  parts.push(`<rect width="${w}" height="${h}" fill="url(#shade)"/>`);
+  if (!transparent) {
+    parts.push(`<rect width="${w}" height="${h}" fill="${bgColour}"/>`);
+    if (bg) parts.push(`<image href="${bg}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" opacity="${dark ? 0.55 : 0.28}"/>`);
+    parts.push(`<rect width="${w}" height="${h}" fill="url(#shade)"/>`);
+  }
   // Decorative geometry, kept away from the text focal point
-  if (concept === 1) parts.push(`<circle cx="${w * 0.92}" cy="${h * 0.08}" r="${Math.min(w, h) * 0.34}" fill="${secondary}" opacity="0.35"/><circle cx="${w * 0.98}" cy="${h * 0.02}" r="${Math.min(w, h) * 0.2}" fill="${accent}" opacity="0.5"/>`);
-  if (concept === 3) parts.push(`<polygon points="${w * 0.68},0 ${w},0 ${w},${h} ${w * 0.52},${h}" fill="${secondary}" opacity="0.28"/><rect x="0" y="${h - Math.max(10, h * 0.022)}" width="${w}" height="${Math.max(10, h * 0.022)}" fill="${accent}"/>`);
-  if (concept === 4) parts.push(`<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.42}" fill="none" stroke="${accent}" stroke-width="${Math.max(3, w * 0.006)}" opacity="0.65"/>`);
+  if (!transparent && concept === 1) parts.push(`<circle cx="${w * 0.92}" cy="${h * 0.08}" r="${Math.min(w, h) * 0.34}" fill="${secondary}" opacity="0.35"/><circle cx="${w * 0.98}" cy="${h * 0.02}" r="${Math.min(w, h) * 0.2}" fill="${accent}" opacity="0.5"/>`);
+  if (!transparent && concept === 3) parts.push(`<polygon points="${w * 0.68},0 ${w},0 ${w},${h} ${w * 0.52},${h}" fill="${secondary}" opacity="0.28"/><rect x="0" y="${h - Math.max(10, h * 0.022)}" width="${w}" height="${Math.max(10, h * 0.022)}" fill="${accent}"/>`);
+  if (!transparent && concept === 4) parts.push(`<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * 0.42}" fill="none" stroke="${accent}" stroke-width="${Math.max(3, w * 0.006)}" opacity="0.65"/>`);
   if (isLogo) {
     const initial = (layout.brand.trim()[0] ?? 'G').toUpperCase();
     const cx = w / 2, cy = h * 0.34, r = Math.min(w, h) * 0.16;
@@ -167,6 +169,8 @@ export async function buildDesignSvg(
   slug: string, brief: Brief, concept: number, note = '',
 ): Promise<Uint8Array> {
   const colours = parseBriefColours(brief);
-  const bg = slug === 'logo-design' && concept === 2 ? '' : await aiBackground(ai, colours, concept, note);
-  return new TextEncoder().encode(renderDesign(slug, brief, concept, bg));
+  const transparent = /remove.*\b(bg|background)\b|transparent|no background|without background/i.test(note)
+    || (slug === 'logo-design' && concept === 2);
+  const bg = transparent ? '' : await aiBackground(ai, colours, concept, note);
+  return new TextEncoder().encode(renderDesign(slug, brief, concept, bg, transparent));
 }
