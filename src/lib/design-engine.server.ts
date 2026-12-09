@@ -94,7 +94,9 @@ function renderDesign(slug: string, brief: Brief, concept: number, bg: string, t
   const colours = parseBriefColours(brief);
   const primary = colours[0]!, secondary = colours[1] ?? shade(primary, 0.25), accent = colours[2] ?? colours[1] ?? '#f2b705';
   const isLogo = slug === 'logo-design';
-  const layout: Layout = slug === 'facebook-banner'
+  const layout: Layout = ['feed-starter-pack','story-highlight-covers','brand-book-kit','packaging-mockups','ledger-dashboard-kit'].includes(slug)
+    ? { w: 1080, h: 1080, headline: brief['headline'] ?? brief['businessName'] ?? '', support: brief['caption'] ?? brief['subtext'] ?? '', brand: brief['businessName'] ?? 'Grow & Graphics', cta: brief['cta'] ?? '' }
+    : slug === 'facebook-banner'
     ? { w: 1640, h: 624, headline: brief['headline'] ?? '', support: brief['subtext'] ?? '', brand: brief['businessName'] ?? '', cta: '' }
     : slug === 'instagram-post'
       ? brief['size'] === 'story'

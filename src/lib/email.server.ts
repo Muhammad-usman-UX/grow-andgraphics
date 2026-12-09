@@ -4,7 +4,9 @@
  */
 export type EmailResult = { sent: true } | { sent: false; reason: 'not_configured' | 'failed' };
 
-export const ADMIN_EMAIL = 'meet.withmuhammad1@gmail.com';
+// Resend test sender only delivers to the Resend account owner.
+// Switch back to meet.withmuhammad1@gmail.com after verifying a domain in Resend.
+export const ADMIN_EMAIL = 'usmanahmmed345@gmail.com';
 export const DEFAULT_SENDER = 'Grow & Graphics <onboarding@resend.dev>';
 
 interface SendEmailOptions {
@@ -104,10 +106,10 @@ export function contactMessageEmail(options: { name: string; email: string; what
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-export function orderConfirmedEmail(options: { productName: string; transactionId?: string | undefined }) {
+export function orderConfirmedEmail(options: { productName: string; transactionId?: string | undefined; token?: string | undefined }) {
   const title = 'Your order is confirmed';
-  const text = `Hi,\n\nYour order for ${options.productName} is confirmed. Thank you for buying from Grow & Graphics.\n\nWe are preparing your files and will inform you by email when your order is ready.${options.transactionId ? `\n\nTransaction: ${options.transactionId}` : ''}\n\nQuestions? Reply to this email or message us on WhatsApp.\n\n- Grow & Graphics`;
-  const html = shell(title, `<p>Hi,</p><p>Your order for <strong>${escapeHtml(options.productName)}</strong> is confirmed. Thank you for buying from Grow &amp; Graphics.</p><p>We are preparing your files and <strong>will inform you by email when your order is ready</strong>.</p>${options.transactionId ? `<p style="color:#5b6b7a;font-size:13px">Transaction: ${escapeHtml(options.transactionId)}</p>` : ''}<p>Questions? Reply to this email or message us on WhatsApp.</p>`);
+  const text = `Hi,\n\nYour order for ${options.productName} is confirmed. Thank you for buying from Grow & Graphics.\n\nOur AI is creating your drafts now. The studio will review them and inform you by email when your order is ready.${options.transactionId ? `\n\nTransaction: ${options.transactionId}` : ''}\n\nQuestions? Reply to this email or message us on WhatsApp.\n\n- Grow & Graphics`;
+  const html = shell(title, `<p>Hi,</p><p>Your order for <strong>${escapeHtml(options.productName)}</strong> is confirmed. Thank you for buying from Grow &amp; Graphics.</p><p>Our AI is creating your drafts now. The studio will review them and <strong>inform you by email when your order is ready</strong>.</p>${options.transactionId ? `<p style="color:#5b6b7a;font-size:13px">Transaction: ${escapeHtml(options.transactionId)}</p>` : ''}<p>Questions? Reply to this email or message us on WhatsApp.</p>`);
   return { subject: 'Your order is confirmed - Grow & Graphics', html, text };
 }
 
