@@ -29,6 +29,7 @@ export const Route = createFileRoute('/api/public/order-confirmation')({
         if (!parsed.success) return Response.json({ message: 'Invalid confirmation details.' }, { status: 400 });
         const { email, productName, transactionId } = parsed.data;
         const kit = KIT_BRIEFS[productName];
+        const isPlan = /plan$/i.test(productName);
         let orderId: string | null = null;
         let token: string | undefined;
         try {
@@ -48,9 +49,9 @@ export const Route = createFileRoute('/api/public/order-confirmation')({
               customer_email: email,
               customer_whatsapp: 'Not given',
               payment_status: 'paid',
-              order_status: 'Details Submitted',
+              order_status: isPlan ? 'New' : 'Details Submitted',
               stripe_session_id: transactionId ?? null,
-              brief: {
+              brief: isPlan ? null : {
                 businessName: 'Grow & Graphics',
                 headline: productName,
                 caption: kit?.caption ?? productName,
@@ -64,7 +65,7 @@ export const Route = createFileRoute('/api/public/order-confirmation')({
             token = order?.access_token;
           }
           // AI creates the 4 drafts now, same as free launch orders.
-          if (orderId) {
+          if (orderId && !isPlan) {
             const { data: claimed } = await supabaseAdmin.rpc('claim_order_generation', { _order_id: orderId });
             if (claimed) {
               try {
