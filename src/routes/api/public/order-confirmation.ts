@@ -72,6 +72,7 @@ export const Route = createFileRoute('/api/public/order-confirmation')({
           // Paid kits: client fills the Step 2 form on their order page,
           // then AI creates 4 sample versions for admin approval.
         } catch { /* emails below still go out */ }
+        if (!isPlan) { const { consumeSubscriptionQuota } = await import('@/lib/account.functions'); await consumeSubscriptionQuota(email); }
         const { sendEmail, orderConfirmedEmail, adminSaleEmail, ADMIN_EMAIL } = await import('@/lib/email.server');
         const customer = await sendEmail({ to: email, ...orderConfirmedEmail({ productName, transactionId, token }) });
         const admin = await sendEmail({ to: ADMIN_EMAIL, ...adminSaleEmail({ productName, customerEmail: email, transactionId, eventType: 'checkout.completed' }) });
