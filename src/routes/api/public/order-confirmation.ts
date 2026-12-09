@@ -24,12 +24,15 @@ export const Route = createFileRoute('/api/public/order-confirmation')({
           email: z.string().email().max(200),
           productName: z.string().trim().min(1).max(120),
           transactionId: z.string().trim().max(80).optional(),
+          subscriptionId: z.string().trim().max(80).optional(),
         });
         const parsed = schema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return Response.json({ message: 'Invalid confirmation details.' }, { status: 400 });
-        const { email, productName, transactionId } = parsed.data;
+        const { email, productName, transactionId, subscriptionId } = parsed.data;
         const kit = KIT_BRIEFS[productName];
         const isPlan = /plan$/i.test(productName);
+        const planQuota = /weekly/i.test(productName) ? 10 : /monthly/i.test(productName) ? 30 : /yearly/i.test(productName) ? 200 : /lifetime/i.test(productName) ? 999999 : 0;
+        const planDays = /weekly/i.test(productName) ? 7 : /monthly/i.test(productName) ? 30 : /yearly/i.test(productName) ? 365 : 36500;
         let orderId: string | null = null;
         let token: string | undefined;
         try {
@@ -49,42 +52,30 @@ export const Route = createFileRoute('/api/public/order-confirmation')({
               customer_email: email,
               customer_whatsapp: 'Not given',
               payment_status: 'paid',
-              order_status: isPlan ? 'New' : 'Details Submitted',
-              stripe_session_id: transactionId ?? null,
-              brief: isPlan ? null : {
-                businessName: 'Grow & Graphics',
-                headline: productName,
-                caption: kit?.caption ?? productName,
-                subtext: kit?.caption ?? '',
-                colours: '#0f2a43, #2ec4b6, #f2b705',
-                cta: 'Available now',
-              },
+              order_status: isPlan ? 'Subscription Active' : 'Client Confirmed',
+              stripe_session_id: subscriptionId ?? transactionId ?? null,
+              brief: isPlan ? {
+                plan: productName,
+                quota: String(planQuota),
+                used: '0',
+                remaining: String(planQuota),
+                subscriptionStatus: 'active',
+                subscriptionId: subscriptionId ?? '',
+                startedAt: new Date().toISOString(),
+                expiresAt: new Date(Date.now() + planDays * 86400000).toISOString(),
+              } : null,
               generation_state: 'idle',
             }).select('id, access_token').single();
             orderId = order?.id ?? null;
             token = order?.access_token;
           }
-          // AI creates the 4 drafts now, same as free launch orders.
-          if (orderId && !isPlan) {
-            const { data: claimed } = await supabaseAdmin.rpc('claim_order_generation', { _order_id: orderId });
-            if (claimed) {
-              try {
-                const { runDraftGeneration } = await import('@/lib/drafts.server');
-                await runDraftGeneration(orderId, {});
-              } catch (e) {
-                await supabaseAdmin.from('orders').update({
-                  generation_state: 'failed',
-                  generation_error: e instanceof Error ? e.message : 'AI generation failed.',
-                  generation_lease_until: null,
-                }).eq('id', orderId);
-              }
-            }
-          }
+          // Paid kits: client fills the Step 2 form on their order page,
+          // then AI creates 4 sample versions for admin approval.
         } catch { /* emails below still go out */ }
         const { sendEmail, orderConfirmedEmail, adminSaleEmail, ADMIN_EMAIL } = await import('@/lib/email.server');
         const customer = await sendEmail({ to: email, ...orderConfirmedEmail({ productName, transactionId, token }) });
         const admin = await sendEmail({ to: ADMIN_EMAIL, ...adminSaleEmail({ productName, customerEmail: email, transactionId, eventType: 'checkout.completed' }) });
-        return Response.json({ sent: customer.sent, adminSent: admin.sent, orderId });
+        return Response.json({ sent: customer.sent, adminSent: admin.sent, orderId, token });
       },
     },
   },

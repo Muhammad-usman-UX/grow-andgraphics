@@ -23,6 +23,8 @@ export const orderStatuses = [
   'First Draft Ready for Client Review',
   'Delivered',
   'Cancelled',
+  'Subscription Active',
+  'Subscription Cancelled',
   // Legacy statuses kept so older orders still load in the admin dashboard.
   'Free Order',
   'New',
@@ -123,11 +125,32 @@ export const auditBriefSchema = z.object({
   targetUsers: z.string().trim().max(300).optional().default(''),
 }).superRefine((v, ctx) => { if(v.auditArea.includes('Specific page') && !v.specificUrl) ctx.addIssue({code:z.ZodIssueCode.custom,path:['specificUrl'],message:'Which page URL is required'}); });
 
+
+/** Paid kit brief, same Step 2 form pattern as free launch products. */
+export const kitBriefSchema = z.object({
+  businessName: req('Business / brand name'),
+  headline: req('Main headline / theme'),
+  caption: req('What should the designs say or include?'),
+  industry: req('Industry'),
+  audience: req('Who is this for?'),
+  colours: coloursSchema,
+  style: z.enum(['modern', 'minimal', 'luxury', 'playful', 'bold']),
+  quantity: req('How many templates / items in total?'),
+  kinds: req('Which kinds? e.g. posts, stories, covers, mockups'),
+  cta: opt,
+  notes: opt,
+});
+
 export const briefSchemas = {
   'logo-design': logoBriefSchema,
   'instagram-post': instagramBriefSchema,
   'facebook-banner': facebookBriefSchema,
   'ui-ux-audit': auditBriefSchema,
+  'feed-starter-pack': kitBriefSchema,
+  'brand-book-kit': kitBriefSchema,
+  'packaging-mockups': kitBriefSchema,
+  'ledger-dashboard-kit': kitBriefSchema,
+  'story-highlight-covers': kitBriefSchema,
 } as const;
 export type BriefSlug = keyof typeof briefSchemas;
 
@@ -141,6 +164,19 @@ export interface BriefField {
   type?: 'url' | 'date' | 'colour';
   choices?: string[];
 }
+
+const KIT_FIELDS: BriefField[] = [
+ {key:'businessName',label:'Business / brand name',required:true},
+ {key:'headline',label:'Main headline / theme',required:true},
+ {key:'caption',label:'What should the designs say or include?',required:true,textarea:true},
+ {key:'industry',label:'Industry',required:true,options:['Food','Fashion','Beauty','Tech','Education','Health','Real Estate','Retail','Services','Other'].map(value=>({value,label:value}))},
+ {key:'audience',label:'Who is this for?',required:true},
+ {key:'colours',label:'Colours - choose up to 5',required:true,type:'colour'},
+ {key:'style',label:'Style',required:true,options:['modern','minimal','luxury','playful','bold'].map(value=>({value,label:value[0]?.toUpperCase()+value.slice(1)}))},
+ {key:'quantity',label:'How many templates / items in total?',required:true,placeholder:'e.g. 60'},
+ {key:'kinds',label:'Which kinds?',required:true,placeholder:'e.g. posts, stories, covers'},
+ {key:'cta',label:'Call to action text',required:false},
+ {key:'notes',label:'Anything else we must know?',required:false,textarea:true}];
 
 /** Step 2 project-details fields, rendered per product on the order page. */
 export const briefFields: Record<BriefSlug, BriefField[]> = {
@@ -175,7 +211,12 @@ export const briefFields: Record<BriefSlug, BriefField[]> = {
  {key:'userFlow',label:'Main user flow to check',required:true,textarea:true,placeholder:'Visitor lands on homepage, browses products, adds to cart, checks out'},
  {key:'visitors',label:'Who are your visitors / users?',required:true},
  {key:'problems',label:'Problems you already noticed',required:false,textarea:true},
- {key:'targetUsers',label:'Target users / customers',required:false}]
+ {key:'targetUsers',label:'Target users / customers',required:false}],
+ 'feed-starter-pack': KIT_FIELDS,
+ 'brand-book-kit': KIT_FIELDS,
+ 'packaging-mockups': KIT_FIELDS,
+ 'ledger-dashboard-kit': KIT_FIELDS,
+ 'story-highlight-covers': KIT_FIELDS,
 };
 
 export const submitBriefSchema = tokenSchema.extend({

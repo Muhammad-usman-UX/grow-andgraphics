@@ -75,13 +75,13 @@ function textBlock(lines: string[], x: number, y: number, size: number, fill: st
   return lines.map((l, i) => `<text x="${x}" y="${y + i * size * spacing}" font-family="${esc(family)}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${letterSpacing}">${esc(l)}</text>`).join('');
 }
 
-async function aiBackground(ai: { run: (m: string, i: Record<string, unknown>) => Promise<unknown> } | undefined, colours: string[], concept: number, note: string): Promise<string> {
+async function aiBackground(ai: { run: (m: string, i: Record<string, unknown>) => Promise<unknown> } | undefined, colours: string[], concept: number, note: string, subject = ''): Promise<string> {
   if (!ai) return '';
   const moods = colours.map(c => COLOUR_PSYCHOLOGY[c.toLowerCase()] ?? 'modern brand colour').join(', ');
   const styles = ['soft flowing gradient waves with subtle geometric circles', 'minimal abstract shapes with generous empty space', 'dynamic diagonal light streaks and soft glow', 'elegant layered curves with fine grain texture'];
   try {
     const result = await ai.run('@cf/black-forest-labs/flux-1-schnell', {
-      prompt: `Premium social media design background, ${styles[(concept - 1) % 4]}, colours ${colours.join(' ')}, mood ${moods}. Abstract only, absolutely no text, no letters, no words, no logo, no people, clean empty centre area for headline text. ${note}`.slice(0, 900),
+      prompt: `Photorealistic premium design background with real world objects and icons related to ${subject || 'the brand'}: real products, tools, symbols and props arranged at the edges, ${styles[(concept - 1) % 4]}, colours ${colours.join(' ')}, mood ${moods}. Real materials, natural light, sharp detail, not abstract AI fluff. Absolutely no text, no letters, no words, no logo, clean empty centre area for headline text. ${note}`.slice(0, 900),
       steps: 4,
     }) as { image?: string };
     return result?.image ? `data:image/jpeg;base64,${result.image}` : '';
@@ -149,6 +149,30 @@ function renderDesign(slug: string, brief: Brief, concept: number, bg: string, t
     parts.push(`<rect x="${x}" y="${y - headlineSize * 1.25}" width="${headlineSize * 1.4}" height="${Math.max(6, headlineSize * 0.14)}" rx="4" fill="${accent}"/>`);
   }
   const font = fontFor(brief);
+
+  // Real-world icon symbols, chosen by product and industry
+  const iconSets: Record<string, string[]> = {
+    'feed-starter-pack': ['\u2605', '\u2665', '\u25B6', '\u2726'],
+    'story-highlight-covers': ['\u2605', '\u2665', '\u25CF', '\u2726'],
+    'brand-book-kit': ['\u25C6', '\u25CF', '\u25A0', '\u2726'],
+    'packaging-mockups': ['\u2615', '\u25A0', '\u2726', '\u2605'],
+    'ledger-dashboard-kit': ['\u25B2', '\u25CF', '\u25A0', '\u2726'],
+    'logo-design': ['\u2726', '\u25C6', '\u2605', '\u25CF'],
+    'instagram-post': ['\u2665', '\u2605', '\u25B6', '\u2726'],
+    'facebook-banner': ['\u2605', '\u2726', '\u25CF', '\u25C6'],
+  };
+  const icons = iconSets[slug] ?? ['\u2726', '\u2605', '\u25CF', '\u25C6'];
+  if (!isLogo && !transparent) {
+    const iconSize = Math.round(headlineSize * 0.52);
+    const startX = centred ? w / 2 - iconSize * 1.8 : x;
+    icons.forEach((glyph, i) => {
+      const cx = startX + i * iconSize * 1.25 + iconSize / 2;
+      const cy = margin * 0.85;
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${iconSize * 0.62}" fill="${accent}" opacity="0.92"/>`);
+      parts.push(textBlock([glyph], cx, cy + iconSize * 0.36, iconSize, textOn(accent), 800, 'middle'));
+    });
+  }
+  const font2 = fontFor(brief);
   parts.push(textBlock(headLines, x, y, headlineSize, fg, font.headlineWeight, anchor, 1.12, 0, font.family));
   y += headBlockH;
   if (supportLines.length) { y += headlineSize * 0.35; parts.push(textBlock(supportLines, x, y + supportSize * 0.4, supportSize, muted, 500, anchor, 1.35)); y += supportBlockH - headlineSize * 0.35; }
@@ -173,6 +197,6 @@ export async function buildDesignSvg(
   const colours = parseBriefColours(brief);
   const transparent = /remove.*\b(bg|background)\b|transparent|no background|without background/i.test(note)
     || (slug === 'logo-design' && concept === 2);
-  const bg = transparent ? '' : await aiBackground(ai, colours, concept, note);
+  const bg = transparent ? '' : await aiBackground(ai, colours, concept, note, `${brief['headline'] ?? ''} ${brief['industry'] ?? ''} ${slug.replace(/-/g, ' ')}`);
   return new TextEncoder().encode(renderDesign(slug, brief, concept, bg, transparent));
 }

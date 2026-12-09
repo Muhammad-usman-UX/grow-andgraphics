@@ -43,6 +43,7 @@ export function getPaddle(): Promise<Paddle | undefined> {
         if (event.name !== "checkout.completed") return;
         const data = event.data as unknown as {
           transaction_id?: string;
+          subscription_id?: string;
           customer?: { email?: string };
           items?: Array<{ price_name?: string; product?: { name?: string } }>;
         };
@@ -52,7 +53,10 @@ export function getPaddle(): Promise<Paddle | undefined> {
         void fetch("/api/public/order-confirmation", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, productName, transactionId: data.transaction_id }),
+          body: JSON.stringify({ email, productName, transactionId: data.transaction_id, subscriptionId: data.subscription_id }),
+        }).then(async (r) => {
+          const result = await r.json().catch(() => null) as { token?: string } | null;
+          if (result?.token) window.location.href = `/order/${result.token}`;
         }).catch(() => undefined);
       },
     }).catch(() => undefined);
