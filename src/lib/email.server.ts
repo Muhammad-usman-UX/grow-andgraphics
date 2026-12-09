@@ -36,7 +36,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<EmailResult>
   }
 }
 
-const SITE_URL = 'https://grow-andgraphics.lovable.app';
+const SITE_URL = 'https://growandgraphics.usmanahmmed345.workers.dev';
 
 export function orderLink(token: string) {
   return `${SITE_URL}/order/${token}`;
@@ -103,4 +103,16 @@ export function contactMessageEmail(options: { name: string; email: string; what
 
 export function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+export function orderConfirmedEmail(options: { productName: string; transactionId?: string | undefined }) {
+  const title = 'Your order is confirmed';
+  const text = `Hi,\n\nYour order for ${options.productName} is confirmed. Thank you for buying from Grow & Graphics.\n\nWe are preparing your files and will inform you by email when your order is ready.${options.transactionId ? `\n\nTransaction: ${options.transactionId}` : ''}\n\nQuestions? Reply to this email or message us on WhatsApp.\n\n- Grow & Graphics`;
+  const html = shell(title, `<p>Hi,</p><p>Your order for <strong>${escapeHtml(options.productName)}</strong> is confirmed. Thank you for buying from Grow &amp; Graphics.</p><p>We are preparing your files and <strong>will inform you by email when your order is ready</strong>.</p>${options.transactionId ? `<p style="color:#5b6b7a;font-size:13px">Transaction: ${escapeHtml(options.transactionId)}</p>` : ''}<p>Questions? Reply to this email or message us on WhatsApp.</p>`);
+  return { subject: 'Your order is confirmed - Grow & Graphics', html, text };
+}
+
+export function adminSaleEmail(options: { productName: string; customerEmail?: string | undefined; transactionId?: string | undefined; eventType: string }) {
+  const text = `New Paddle sale: ${options.productName}.\n\nEvent: ${options.eventType}\nCustomer: ${options.customerEmail || 'not given'}\nTransaction: ${options.transactionId || 'not given'}\n\nPrepare the files and email the customer when ready.\nAdmin: ${SITE_URL}/admin`;
+  const html = shell('New sale', `<p>New Paddle sale: <strong>${escapeHtml(options.productName)}</strong>.</p><p>Event: ${escapeHtml(options.eventType)}<br>Customer: ${escapeHtml(options.customerEmail || 'not given')}<br>Transaction: ${escapeHtml(options.transactionId || 'not given')}</p><p>Prepare the files and email the customer when ready.</p><p><a href="${SITE_URL}/admin">Open the admin dashboard</a></p>`);
+  return { subject: `New sale: ${options.productName} - Grow & Graphics`, html, text };
 }

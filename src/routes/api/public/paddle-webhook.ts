@@ -35,6 +35,14 @@ export const Route = createFileRoute('/api/public/paddle-webhook')({
           console.warn('[paddle-webhook] No PADDLE_WEBHOOK_SECRET set; accepting event in Sandbox test mode only, no access granted.', { eventType: event.event_type, eventId: event.event_id });
         }
         console.log('[paddle-webhook] Received Paddle event.', { eventType: event.event_type, eventId: event.event_id, verified: Boolean(secret) });
+        if (event.event_type === 'transaction.completed' || event.event_type === 'subscription.created') {
+          try {
+            const data = (event.data ?? {}) as { id?: string; items?: Array<{ price?: { name?: string; description?: string } }> };
+            const productName = data.items?.[0]?.price?.name || data.items?.[0]?.price?.description || 'Grow & Graphics order';
+            const { sendEmail, adminSaleEmail, ADMIN_EMAIL } = await import('@/lib/email.server');
+            await sendEmail({ to: ADMIN_EMAIL, ...adminSaleEmail({ productName, transactionId: data.id, eventType: event.event_type }) });
+          } catch { /* email failure must not fail the webhook */ }
+        }
         return Response.json({ received: true, eventType: event.event_type ?? null });
       },
     },

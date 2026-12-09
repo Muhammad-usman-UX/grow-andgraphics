@@ -79,7 +79,7 @@ function ProductPage() {
               <div className="flex items-center gap-2 font-display font-bold"><Check className="h-4 w-4 text-mint" /> Available now</div>
               {p.priceUsd != null && <p className="mt-2 font-display text-xl font-extrabold">{formatUsd(p.priceUsd)}</p>}
               <p className="mt-2 text-sm text-muted-foreground">One-time payment. After checkout, the studio emails your download files. Sandbox test mode is on, so no real payment is taken yet.</p>
-              <button disabled={!p.paddlePriceId || !isPaddleConfigured()} onClick={async () => { if (p.paddlePriceId && !(await openProductCheckout(p.paddlePriceId))) toast.error("Checkout could not open. Please try again."); }} className="btn-primary mt-4 w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">Buy now{p.priceUsd != null ? ` - ${formatUsd(p.priceUsd)}` : ""}</button>
+              <button disabled={!p.paddlePriceId || !isPaddleConfigured()} onClick={async () => { if (p.paddlePriceId && !(await openProductCheckout(p.paddlePriceId, p.name))) toast.error("Checkout could not open. Please try again."); }} className="btn-primary mt-4 w-full justify-center disabled:cursor-not-allowed disabled:opacity-60">Buy now{p.priceUsd != null ? ` - ${formatUsd(p.priceUsd)}` : ""}</button>
             </div>
           )}
         </div>

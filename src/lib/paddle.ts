@@ -26,6 +26,7 @@ export function isPaddleConfigured(): boolean {
   return Boolean(getPaddleClientToken());
 }
 
+let lastCheckoutLabel = "";
 let paddlePromise: Promise<Paddle | undefined> | null = null;
 
 export function getPaddle(): Promise<Paddle | undefined> {
@@ -38,12 +39,29 @@ export function getPaddle(): Promise<Paddle | undefined> {
     paddlePromise = initializePaddle({
       token,
       environment: "sandbox",
+      eventCallback: (event) => {
+        if (event.name !== "checkout.completed") return;
+        const data = event.data as unknown as {
+          transaction_id?: string;
+          customer?: { email?: string };
+          items?: Array<{ price_name?: string; product?: { name?: string } }>;
+        };
+        const email = data.customer?.email;
+        if (!email) return;
+        const productName = lastCheckoutLabel || data.items?.[0]?.product?.name || data.items?.[0]?.price_name || "Grow & Graphics order";
+        void fetch("/api/public/order-confirmation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, productName, transactionId: data.transaction_id }),
+        }).catch(() => undefined);
+      },
     }).catch(() => undefined);
   }
   return paddlePromise;
 }
 
 export async function openPlanCheckout(planSlug: string): Promise<boolean> {
+  lastCheckoutLabel = `Grow & Graphics ${planSlug[0]?.toUpperCase()}${planSlug.slice(1)} plan`;
   const priceId = PADDLE_PRICE_IDS[planSlug];
   if (!priceId) return false;
   const paddle = await getPaddle();
@@ -54,7 +72,8 @@ export async function openPlanCheckout(planSlug: string): Promise<boolean> {
   return true;
 }
 
-export async function openProductCheckout(priceId: string): Promise<boolean> {
+export async function openProductCheckout(priceId: string, productName = ""): Promise<boolean> {
+  lastCheckoutLabel = productName;
   const paddle = await getPaddle();
   if (!paddle) return false;
   paddle.Checkout.open({ items: [{ priceId, quantity: 1 }] });
