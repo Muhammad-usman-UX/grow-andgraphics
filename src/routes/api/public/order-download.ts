@@ -4,7 +4,7 @@ export const Route = createFileRoute('/api/public/order-download')({ server: { h
   const parsed = tokenSchema.safeParse({ token: new URL(request.url).searchParams.get('token') });
   if (!parsed.success) return new Response('Invalid order link', { status: 404 });
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order } = await supabaseAdmin.from('orders').select('id, order_status, client_approved_at, final_file_path, final_file_name, draft_bundle_path, draft_bundle_name, draft_file_path, draft_file_name').eq('access_token', parsed.data.token).or('is_free.eq.true,payment_status.eq.paid').maybeSingle();
+  const { data: order } = await supabaseAdmin.from('orders').select('id, order_status, client_approved_at, final_file_path, final_file_name, draft_bundle_path, draft_bundle_name, draft_file_path, draft_file_name').eq('access_token', parsed.data.token).maybeSingle();
   if (!order || !['Delivered','First Draft Ready for Client Review'].includes(order.order_status)) return new Response('File is not ready', { status: 404 });
   const delivered = order.order_status === 'Delivered' && Boolean(order.client_approved_at);
   const path = delivered ? order.final_file_path : order.draft_bundle_path || order.draft_file_path;
