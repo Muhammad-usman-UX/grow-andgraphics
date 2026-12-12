@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { getMyAccount } from "@/lib/account.functions";
+import { getMyAccount, createSubscriptionOrder } from "@/lib/account.functions";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/account")({
@@ -15,6 +15,27 @@ type Account = Awaited<ReturnType<typeof getMyAccount>>;
 
 function AccountPage() {
   const load = useServerFn(getMyAccount);
+  const orderWithSub = useServerFn(createSubscriptionOrder);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [ordering, setOrdering] = useState(false);
+  const ORDERABLE = [
+    { slug: "logo-design", name: "Logo Design" }, { slug: "instagram-post", name: "Instagram Post" },
+    { slug: "facebook-banner", name: "Facebook Banner" }, { slug: "ui-ux-audit", name: "UI/UX Audit" },
+    { slug: "feed-starter-pack", name: "Feed Starter Pack" }, { slug: "brand-book-kit", name: "Brand Book Kit" },
+    { slug: "packaging-mockups", name: "Kraft Packaging Mockups" }, { slug: "ledger-dashboard-kit", name: "Ledger Dashboard Kit" },
+    { slug: "story-highlight-covers", name: "Highlight Covers" },
+  ];
+  async function placeOrder(subId: string) {
+    const slug = chosen[subId]; if (!slug) { toast.error("Choose a product first."); return; }
+    setOrdering(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) throw new Error("Please sign in again.");
+      const result = await orderWithSub({ data: { accessToken: data.session.access_token, subscriptionId: subId, productSlug: slug } });
+      window.location.href = `/order/${result.token}`;
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not create the order."); }
+    finally { setOrdering(false); }
+  }
   const [account, setAccount] = useState<Account | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -83,6 +104,27 @@ function AccountPage() {
               <div><p className="text-2xl font-extrabold">{s.quota > 900000 ? "Unlimited" : s.quota}</p><p className="text-xs text-muted-foreground">Products in plan</p></div>
               <div><p className="text-2xl font-extrabold">{s.used}</p><p className="text-xs text-muted-foreground">Used</p></div>
               <div><p className="text-2xl font-extrabold">{s.quota > 900000 ? "Unlimited" : s.remaining}</p><p className="text-xs text-muted-foreground">Remaining</p></div>
+            </div>
+            <div className="mt-6 border-t border-border pt-4">
+              <p className="font-bold">Order a product with this subscription</p>
+              <p className="mt-1 text-sm text-muted-foreground">No payment. Uses 1 product from your plan. Then fill the details form on the order page, like a free order.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <select className={inputCls} value={chosen[s.id] ?? ""} onChange={(e) => setChosen({ ...chosen, [s.id]: e.target.value })}>
+                  <option value="">Choose a product...</option>
+                  {ORDERABLE.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
+                </select>
+                <Button onClick={() => void placeOrder(s.id)} disabled={ordering}>{ordering ? "Creating..." : "Order with subscription"}</Button>
+              </div>
+              {account.orders.filter((o) => (o as { subscriptionId?: string }).subscriptionId === s.id).length > 0 && (
+                <div className="mt-4">
+                  <p className="text-sm font-bold">Orders on this subscription</p>
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {account.orders.filter((o) => (o as { subscriptionId?: string }).subscriptionId === s.id).map((o) => (
+                      <li key={o.id}><Link className="underline" to="/order/$token" params={{ token: o.token }}>{o.productName}</Link> - {o.status}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         ))}

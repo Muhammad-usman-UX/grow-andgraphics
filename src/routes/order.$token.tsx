@@ -22,6 +22,7 @@ function OrderPage() {
  useEffect(()=>{const timer=setInterval(()=>{if(!document.hidden)void router.invalidate();},15000);return()=>clearInterval(timer);},[router]);
  if(!order)return <section className="mx-auto max-w-xl px-5 py-24"><h1 className="text-3xl font-bold">This link isn't valid.</h1><p className="mt-4">Email meet.withmuhammad1@gmail.com if you need help finding your project.</p><Button asChild className="mt-6"><Link to="/shop">Back to the shop</Link></Button></section>;
  const slug=order.productSlug as BriefSlug;
+ const isSubscription = order.orderStatus === 'Subscription Active' || order.orderStatus === 'Subscription Cancelled';
  const needsBrief=['Client Confirmed','Free Order','New'].includes(order.orderStatus)&&Boolean(briefSchemas[slug]);
  const delivered=order.orderStatus==='Delivered'&&order.clientApproved;
  const canReview=reviewIsAllowed(order.orderStatus,order.clientApproved,order.downloaded);
