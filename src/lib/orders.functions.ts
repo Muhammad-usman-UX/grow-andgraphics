@@ -43,37 +43,38 @@ export const createFreeOrder = createServerFn({ method: 'POST' }).inputValidator
 });
 
 export const getOrderByToken = createServerFn({ method: 'GET' }).inputValidator(v => tokenSchema.parse(v)).handler(async ({ data }) => {
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order, error } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, customer_name, order_status, is_free, final_file_name, final_file_path, downloaded_at, brief, admin_note, draft_file_name, draft_file_path, revision_count, generation_state, generation_error, client_approved_at, google_review_clicked, google_review_done').eq('access_token', data.token).maybeSingle();
-  if (error) throw new Error('Could not load your order.');
-  if (!order) return null;
-  const { data: review } = await supabaseAdmin.from('reviews').select('id, rating').eq('order_id', order.id).maybeSingle();
-  const draftVisible = draftIsVisible(order.order_status) && Boolean(order.draft_file_path);
-  return {
-    id: order.id,
-    productName: order.product_name,
-    productSlug: order.product_slug,
-    customerName: order.customer_name,
-    orderStatus: order.order_status,
-    isFree: order.is_free,
-    fileName: order.final_file_name,
-    hasFile: Boolean(order.final_file_path),
-    downloaded: Boolean(order.downloaded_at),
-    reviewed: Boolean(review),
-    hasBrief: Boolean(order.brief),
-    brief: order.brief as Record<string,string> | null,
-    generationState: order.generation_state,
-    generationError: order.generation_error,
-    clientApproved: Boolean(order.client_approved_at),
-    reviewRating: review?.rating ?? null,
-    googleDone: order.google_review_done,
-    googleClicked: order.google_review_clicked,
-    adminNote: order.admin_note,
-    draftVisible,
-    draftFileName: draftVisible ? order.draft_file_name : null,
-    revisionCount: order.revision_count,
-    canRequestChanges: canRequestChanges(order.revision_count),
-  };
+  try {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: order, error } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, customer_name, order_status, is_free, final_file_name, final_file_path, downloaded_at, brief, admin_note, draft_file_name, draft_file_path, revision_count, generation_state, generation_error, client_approved_at, google_review_clicked, google_review_done').eq('access_token', data.token).maybeSingle();
+    if (error || !order) return null;
+    const { data: review } = await supabaseAdmin.from('reviews').select('id, rating').eq('order_id', order.id).maybeSingle();
+    const draftVisible = draftIsVisible(order.order_status) && Boolean(order.draft_file_path);
+    return {
+      id: order.id,
+      productName: order.product_name,
+      productSlug: order.product_slug,
+      customerName: order.customer_name,
+      orderStatus: order.order_status,
+      isFree: order.is_free,
+      fileName: order.final_file_name,
+      hasFile: Boolean(order.final_file_path),
+      downloaded: Boolean(order.downloaded_at),
+      reviewed: Boolean(review),
+      hasBrief: Boolean(order.brief),
+      brief: order.brief as Record<string,string> | null,
+      generationState: order.generation_state,
+      generationError: order.generation_error,
+      clientApproved: Boolean(order.client_approved_at),
+      reviewRating: review?.rating ?? null,
+      googleDone: order.google_review_done,
+      googleClicked: order.google_review_clicked,
+      adminNote: order.admin_note,
+      draftVisible,
+      draftFileName: draftVisible ? order.draft_file_name : null,
+      revisionCount: order.revision_count,
+      canRequestChanges: canRequestChanges(order.revision_count),
+    };
+  } catch { return null; }
 });
 
 export const submitReview = createServerFn({ method: 'POST' }).inputValidator(v => reviewSchema.parse(v)).handler(async ({ data }) => {
