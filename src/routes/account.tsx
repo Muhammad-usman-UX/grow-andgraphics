@@ -79,6 +79,7 @@ function AccountPage() {
           <input className={inputCls} type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
           <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create account" : "Sign in"}</Button>
         </form>
+        <p className="mt-4 text-sm text-muted-foreground">Did not get the confirmation email? <button className="underline" onClick={async () => { if (!email) { toast.error("Enter your email first."); return; } const { error } = await supabase.auth.resend({ type: "signup", email }); if (error) toast.error(error.message); else toast.success("Confirmation email resent. Check inbox and spam."); }}>Resend confirmation email</button></p>
         <button className="mt-4 text-sm underline" onClick={() => setMode(mode === "signup" ? "signin" : "signup")}>
           {mode === "signup" ? "Already have an account? Sign in" : "New here? Create account"}
         </button>
