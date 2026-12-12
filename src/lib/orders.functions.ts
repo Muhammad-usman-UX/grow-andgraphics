@@ -91,12 +91,12 @@ export const submitReview = createServerFn({ method: 'POST' }).inputValidator(v 
 /** Step 2: the client submits their project brief, then the first AI draft is generated. */
 export const submitBrief = createServerFn({ method: 'POST' }).inputValidator(v => submitBriefSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order } = await supabaseAdmin.from('orders').select('id, product_slug, product_name, customer_name, order_status, access_token').eq('access_token', data.token).maybeSingle();
+  const { data: order } = await supabaseAdmin.from('orders').select('id, product_slug, product_name, customer_name, order_status, access_token, brief').eq('access_token', data.token).maybeSingle();
   if (!order) throw new Error('This link is not valid.');
   if (!['Client Confirmed', 'Free Order', 'New'].includes(order.order_status)) throw new Error('Your project details are already in progress.');
   const schema = briefSchemas[order.product_slug as BriefSlug];
   if (!schema) throw new Error('This service is unavailable.');
-  const brief = schema.parse(data.brief);
+  const brief = { ...((order.brief ?? {}) as Record<string, string>), ...schema.parse(data.brief) };
   if(data.referenceFilePath && (!data.referenceFilePath.startsWith(`${order.id}/reference-`)||data.referenceFilePath.includes('..'))) throw new Error('Invalid reference image.');
   const { error } = await supabaseAdmin.from('orders').update({ brief, reference_file_path: data.referenceFilePath ?? null, admin_note: null, order_status: 'Details Submitted' }).eq('id', order.id);
   if (error) throw new Error('Could not save your project details. Please try again.');
