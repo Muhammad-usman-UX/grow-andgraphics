@@ -19,7 +19,7 @@ const GATEWAY_BASE = 'https://ai.gateway.lovable.dev/v1';
 const IMAGE_MODEL = 'openai/gpt-image-2.5-sunburst';
 const CHAT_MODEL = 'openai/gpt-6-astra';
 const WORKERS_AI_IMAGE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
-const WORKERS_AI_CHAT_MODEL = '@cf/meta/llama-3.1-8b-instruct';
+const WORKERS_AI_CHAT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
 
 type WorkersAI = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
 
