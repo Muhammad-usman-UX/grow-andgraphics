@@ -44,7 +44,7 @@ export const createFreeOrder = createServerFn({ method: 'POST' }).inputValidator
 
 export const getOrderByToken = createServerFn({ method: 'GET' }).inputValidator(v => tokenSchema.parse(v)).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: order, error } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, customer_name, order_status, is_free, final_file_name, final_file_path, downloaded_at, brief, admin_note, draft_file_name, draft_file_path, revision_count, generation_state, generation_error, client_approved_at, google_review_clicked, google_review_done').eq('access_token', data.token).or('is_free.eq.true,payment_status.eq.paid').maybeSingle();
+  const { data: order, error } = await supabaseAdmin.from('orders').select('id, product_name, product_slug, customer_name, order_status, is_free, final_file_name, final_file_path, downloaded_at, brief, admin_note, draft_file_name, draft_file_path, revision_count, generation_state, generation_error, client_approved_at, google_review_clicked, google_review_done').eq('access_token', data.token).or('is_free.eq.true,payment_status.eq.paid,payment_status.eq.subscription').maybeSingle();
   if (error) throw new Error('Could not load your order.');
   if (!order) return null;
   const { data: review } = await supabaseAdmin.from('reviews').select('id, rating').eq('order_id', order.id).maybeSingle();
