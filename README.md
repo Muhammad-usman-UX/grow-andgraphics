@@ -1,26 +1,57 @@
-# Grow Andgraphics
+# Grow & Graphics
 
-Logo is attached use the logo branding as a website branding.  Also make sure that the website content is not feel completely like AI writen
+Design studio website and online shop. A client picks a design, gives the details, and gets a draft to review. Free launch: every service is free for now.
 
-This project was built with [Lovable](https://lovable.dev).
+**Live app:** https://grow-andgraphics.lovable.app
 
-**Live app**: https://grow-andgraphics.lovable.app
+## What you can order
 
-## Build with Lovable
+9 design products, including Logo Design, Instagram Post, Facebook Banner, and UI/UX Audit, plus 5 design kits such as Feed Starter Pack, Brand Book Kit, Ledger Dashboard Kit, Kraft Packaging Mockups, and Highlight Covers.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/1ce620cc-dfa1-46e3-99a3-172f90333d9f).
+## Plans
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Weekly:** $50, up to 10 designs
+- **Monthly:** $100, up to 30 designs
+- **Yearly:** $1000, up to 200 designs
+- **Lifetime:** $10000, no maximum
+
+## How ordering works
+
+1. Pick a product or a plan and pay.
+2. Fill in the details form on your private order page.
+3. Get 4 first drafts, approve the direction, then get the rest.
+4. Subscription customers can order any product under their plan with 1 quota unit and no extra payment, from My account.
+
+## Status
+
+Working prototype. Payments run in Paddle Sandbox while go-live is in progress, so no real payment is taken yet. Kit files are emailed to buyers by the studio for now.
+
+## Tech
+
+React, Vite, TanStack Start, Tailwind CSS, Supabase, Cloudflare Workers, Paddle.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+You need Bun (or Node.js 20+ with npm). Then:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
+
+Build for production:
+
+```sh
+bun run build
+```
+
+## Team
+
+- Muhammad Usman, Founder and Design Lead
+- Sami, Brand and Social
+- Maham, UI and UX and Web
+- Anza, Content and Growth
+
+## Contact
+
+Shop contact: https://wa.me/923273915504
