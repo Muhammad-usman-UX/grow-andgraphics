@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useMatchRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageIntro, ProductCard } from "@/components/site";
-import { categories, filterProducts, products, type SortKey } from "@/lib/products";
+import { categories, filterProducts, visibleProducts, type SortKey } from "@/lib/products";
 
 export const Route = createFileRoute("/shop")({
   head: () => ({
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/shop")({
       { title: "Shop — Grow & Graphics" },
       { name: "description", content: "Free launch services from Grow & Graphics: logo design, Instagram posts, Facebook banners and UI/UX audits." },
       { property: "og:title", content: "Shop — Grow & Graphics" },
-      { property: "og:description", content: "Free logo design, Instagram posts, Facebook banners and UI/UX audits during launch. Template kits coming soon." },
+      { property: "og:description", content: "Free logo design, Instagram posts, Facebook banners and UI/UX audits during launch." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -28,12 +28,12 @@ function Shop() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState<SortKey>("featured");
-  const list = useMemo(() => filterProducts(products, { q, category, sort }), [q, category, sort]);
+  const list = useMemo(() => filterProducts(visibleProducts(), { q, category, sort }), [q, category, sort]);
 
   return (
     <>
       <PageIntro eyebrow="Shop" title="FREE - Launch Offer">
-        Logo, post, banner or UI/UX audit — your first one is on us. The template kits stay Coming soon.
+        Logo, post, banner or UI/UX audit — your first one is on us. Paid template kits and plans are coming soon.
       </PageIntro>
       <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

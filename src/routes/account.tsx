@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyAccount, createSubscriptionOrder } from "@/lib/account.functions";
+import { FREE_LAUNCH_ONLY } from "@/lib/products";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/account")({
@@ -73,7 +74,7 @@ function AccountPage() {
       <div className="rounded-3xl border border-border bg-card p-8 shadow-soft">
         <p className="eyebrow">Customer account</p>
         <h1 className="mt-3 text-2xl font-extrabold">{mode === "signup" ? "Create account" : "Sign in"}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Use the same email you ordered or subscribed with. Your orders and subscription will appear here.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Use the same email you ordered with. Your orders will appear here.</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <input className={inputCls} type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <input className={inputCls} type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -96,7 +97,7 @@ function AccountPage() {
 
       <h2 className="mt-10 text-xl font-bold">Subscription</h2>
       {account.subscriptions.length === 0
-        ? <p className="mt-3 text-muted-foreground">No subscription yet. <Link className="underline" to="/pricing">See plans</Link></p>
+        ? <p className="mt-3 text-muted-foreground">No subscription yet. Plans are coming soon, right now everything in the shop is free.</p>
         : account.subscriptions.map((s) => (
           <div key={s.id} className="mt-4 rounded-3xl border border-border bg-card p-6">
             <p className="font-bold">{s.plan}</p>
@@ -106,6 +107,7 @@ function AccountPage() {
               <div><p className="text-2xl font-extrabold">{s.used}</p><p className="text-xs text-muted-foreground">Used</p></div>
               <div><p className="text-2xl font-extrabold">{s.quota > 900000 ? "Unlimited" : s.remaining}</p><p className="text-xs text-muted-foreground">Remaining</p></div>
             </div>
+            {!FREE_LAUNCH_ONLY && (
             <div className="mt-6 border-t border-border pt-4">
               <p className="font-bold">Order a product with this subscription</p>
               <p className="mt-1 text-sm text-muted-foreground">No payment. Uses 1 product from your plan. Then fill the details form on the order page, like a free order.</p>
@@ -127,6 +129,17 @@ function AccountPage() {
                 </div>
               )}
             </div>
+            )}
+            {FREE_LAUNCH_ONLY && account.orders.filter((o) => (o as { subscriptionId?: string }).subscriptionId === s.id).length > 0 && (
+              <div className="mt-6 border-t border-border pt-4">
+                <p className="text-sm font-bold">Orders on this subscription</p>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {account.orders.filter((o) => (o as { subscriptionId?: string }).subscriptionId === s.id).map((o) => (
+                    <li key={o.id}><Link className="underline" to="/order/$token" params={{ token: o.token }}>{o.productName}</Link> - {o.status}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         ))}
 

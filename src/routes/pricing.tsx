@@ -3,15 +3,16 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { PageIntro } from "@/components/site";
 import { PRICING_INCLUDED_SERVICES, formatUsd, pricingPlans } from "@/lib/pricing";
+import { FREE_LAUNCH_ONLY } from "@/lib/products";
 import { isPaddleConfigured, openPlanCheckout } from "@/lib/paddle";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — Grow & Graphics" },
-      { name: "description", content: "Grow & Graphics plans: Weekly $50 USD for up to 10 products, Monthly $100 USD for up to 30 products, Yearly $1000 USD for up to 200 products, or Lifetime $10000 USD. Products only, no services." },
+      { name: "description", content: "Grow & Graphics is in free launch right now: your first logo, Instagram post, Facebook banner or UI/UX audit is free. Paid plans are coming soon." },
       { property: "og:title", content: "Pricing — Grow & Graphics" },
-      { property: "og:description", content: "Weekly $50, Monthly $100, Yearly $1000, Lifetime $10000 USD. Products only, no services." },
+      { property: "og:description", content: "Free launch right now. Paid plans coming soon." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -35,6 +36,28 @@ function Pricing() {
       setCheckoutError("Checkout is not ready yet. Please try again, or contact the studio.");
       setCheckoutErrorPlan(planSlug);
     }
+  }
+
+  if (FREE_LAUNCH_ONLY) {
+    return (
+      <>
+        <PageIntro eyebrow="Pricing" title={<>Free launch, <span className="font-serif font-normal italic text-mint">for now.</span></>}>
+          Right now everything is free: your first logo, Instagram post, Facebook banner or UI/UX audit. Paid plans are coming soon, once a few people are using the free launch.
+        </PageIntro>
+        <section className="mx-auto max-w-3xl px-5 py-20 text-center md:px-8">
+          <div className="rounded-2xl border border-border bg-secondary p-8">
+            <h2 className="text-xl font-extrabold">Plans are coming soon</h2>
+            <p className="mt-3 text-muted-foreground">
+              Weekly, Monthly, Yearly and Lifetime plans will be here after the free launch. Until then, start with a free design and tell us what you think.
+            </p>
+            <Link to="/shop" className="btn-primary mt-6 justify-center">Browse the free launch</Link>
+            <p className="mt-4 text-muted-foreground">
+              Questions? <Link to="/contact" className="font-bold text-primary underline">Contact the studio</Link>.
+            </p>
+          </div>
+        </section>
+      </>
+    );
   }
 
   return (

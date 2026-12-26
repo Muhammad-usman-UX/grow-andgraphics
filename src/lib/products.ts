@@ -194,6 +194,19 @@ export function getProduct(slug: string) {
   return products.find((p) => p.slug === slug);
 }
 
+/**
+ * Free launch phase: only the free services are live. Paid template kits
+ * and paid plans are hidden until the studio has a few free users, then
+ * flip this to false to bring the paid shop back. Nothing is deleted,
+ * the paid products, prices and Paddle ids all stay in this file.
+ */
+export const FREE_LAUNCH_ONLY = true;
+
+/** Products a visitor can see right now. During the free launch, only the free services. */
+export function visibleProducts(): Product[] {
+  return FREE_LAUNCH_ONLY ? products.filter((p) => p.freeLaunch === true) : products;
+}
+
 export function isBuyable(p: Product): boolean {
   return (p.freeLaunch === true || typeof p.pricePkr === "number") && !p.comingSoon;
 }

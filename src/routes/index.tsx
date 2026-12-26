@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import hero from "@/assets/hero.jpg";
-import { products } from "@/lib/products";
+import { visibleProducts } from "@/lib/products";
 import { ProductCard } from "@/components/site";
 import { Reviews, reviewsOptions } from "@/components/reviews";
 import { services, work } from "@/lib/content";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Grow & Graphics — Brand, web & social design studio" },
-      { name: "description", content: "We design brands, websites and social content for small businesses that want to grow. Templates coming soon." },
+      { name: "description", content: "We design brands, websites and social content for small businesses that want to grow. Free launch designs in the shop." },
       { property: "og:title", content: "Grow & Graphics — Design studio" },
       { property: "og:description", content: "Brands, websites and social content for businesses that want to grow." },
       { property: "og:type", content: "website" },
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const featured = products.filter((p) => p.badge).slice(0, 6);
+  const featured = visibleProducts().filter((p) => p.badge).slice(0, 6);
   return (
     <>
       {/* Hero */}
@@ -71,7 +71,7 @@ function Home() {
             <p className="eyebrow">From the shop — free launch</p>
             <h2 className="mt-3 text-3xl font-extrabold md:text-5xl">Tools from our own toolbox</h2>
             <p className="mt-3 max-w-xl text-muted-foreground">
-              Start with a free logo, Instagram post or Facebook banner. Templates and kits are coming soon.
+              Start with a free logo, Instagram post or Facebook banner. Paid template kits and plans are coming soon.
             </p>
           </div>
           <Link to="/shop" className="btn-outline">See everything</Link>

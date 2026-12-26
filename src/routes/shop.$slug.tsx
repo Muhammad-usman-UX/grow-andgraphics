@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Check, Clock } from "lucide-react";
-import { formatUsd, getProduct, isBuyable, products } from "@/lib/products";
+import { formatUsd, getProduct, isBuyable, visibleProducts, FREE_LAUNCH_ONLY } from "@/lib/products";
 import { Reviews, reviewsOptions } from "@/components/reviews";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site";
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/shop/$slug")({
 
 function ProductPage() {
   const { product: p } = Route.useLoaderData();
-  const related = products.filter((x) => x.category === p.category && x.slug !== p.slug).slice(0, 3);
+  const related = visibleProducts().filter((x) => x.category === p.category && x.slug !== p.slug).slice(0, 3);
   return (
     <section className="mx-auto max-w-7xl px-5 py-12 md:px-8">
       <Link to="/shop" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
@@ -73,6 +73,12 @@ function ProductPage() {
               <p className="mt-3 text-xs text-muted-foreground">
                 One free order per product per email or WhatsApp number.
               </p>
+            </div>
+          ) : FREE_LAUNCH_ONLY ? (
+            <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
+              <div className="flex items-center gap-2 font-display font-bold"><Check className="h-4 w-4 text-mint" /> Coming soon</div>
+              <p className="mt-2 text-sm text-muted-foreground">This paid template kit is coming after the free launch. Right now everything in the shop is free.</p>
+              <Link to="/shop" className="btn-primary mt-4 w-full justify-center">Browse the free launch</Link>
             </div>
           ) : (
             <div className="mt-8 rounded-2xl border border-border bg-secondary p-6">
