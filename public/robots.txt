@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://growandgraphics.usmanahmmed345.workers.dev/sitemap.xml
